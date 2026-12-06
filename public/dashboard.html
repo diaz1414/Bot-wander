@@ -396,21 +396,21 @@
           </h3>
           <div class="space-y-2.5 text-xs">
             <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800 space-y-1.5">
-              <p class="text-[10px] font-bold uppercase tracking-wider text-amber-400">📍 Lokasi &amp; Region Host</p>
+              <p class="text-[10px] font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1.5"><i data-lucide="map-pin" class="w-3 h-3"></i> Lokasi &amp; Region Host</p>
               <div class="flex justify-between gap-2"><span class="text-slate-400">Region / Negara</span><span id="sysRegion" class="font-bold text-white text-right">--</span></div>
               <div class="flex justify-between gap-2"><span class="text-slate-400">Provider / ISP</span><span id="sysIsp" class="font-semibold text-slate-200 text-right truncate max-w-[200px]">--</span></div>
               <div class="flex justify-between gap-2"><span class="text-slate-400">Zona Waktu &amp; IP</span><span id="sysTzIp" class="font-mono text-[11px] text-sky-400 text-right">--</span></div>
             </div>
 
             <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800 space-y-1.5">
-              <p class="text-[10px] font-bold uppercase tracking-wider text-emerald-400">🛣️ Route &amp; Koneksi Jaringan</p>
+              <p class="text-[10px] font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-1.5"><i data-lucide="route" class="w-3 h-3"></i> Route &amp; Koneksi Jaringan</p>
               <div class="flex justify-between gap-2"><span class="text-slate-400">Discord Gateway</span><span id="sysGateway" class="font-semibold text-emerald-400 text-right">--</span></div>
               <div class="flex justify-between gap-2"><span class="text-slate-400">Route Web Panel</span><span id="sysWebRoute" class="font-mono text-[11px] text-slate-200 text-right">--</span></div>
               <div class="flex justify-between gap-2"><span class="text-slate-400">Lavalink Cluster</span><span id="sysLavaRoute" class="font-semibold text-amber-400 text-right">--</span></div>
             </div>
 
             <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800 space-y-1.5">
-              <p class="text-[10px] font-bold uppercase tracking-wider text-purple-400">⚙️ Spesifikasi Hardware Asli</p>
+              <p class="text-[10px] font-bold uppercase tracking-wider text-purple-400 flex items-center gap-1.5"><i data-lucide="cpu" class="w-3 h-3"></i> Spesifikasi Hardware Asli</p>
               <div class="flex justify-between gap-2"><span class="text-slate-400">Processor (CPU)</span><span id="sysCpuModel" class="font-semibold text-white text-right truncate max-w-[210px]">--</span></div>
               <div class="flex justify-between gap-2"><span class="text-slate-400">RAM Host / Bot</span><span id="sysRamDetail" class="font-semibold text-sky-300 text-right">--</span></div>
               <div class="flex justify-between gap-2"><span class="text-slate-400">OS &amp; Runtime</span><span id="sysOsRuntime" class="font-semibold text-slate-200 text-right">--</span></div>
@@ -430,8 +430,8 @@
               <i data-lucide="megaphone" class="w-4 h-4 text-amber-400"></i> Announcement Studio
             </h3>
             <div class="flex items-center bg-slate-950 p-1 rounded-xl border border-slate-800 text-xs font-bold">
-              <button type="button" id="annModeEmbed" onclick="setAnnMode('embed')" class="px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 transition">✨ Embed</button>
-              <button type="button" id="annModePlain" onclick="setAnnMode('plain')" class="px-3 py-1.5 rounded-lg text-slate-400 hover:text-white transition">📝 Teks Polos</button>
+              <button type="button" id="annModeEmbed" onclick="setAnnMode('embed')" class="px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 transition flex items-center gap-1.5"><i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Embed</button>
+              <button type="button" id="annModePlain" onclick="setAnnMode('plain')" class="px-3 py-1.5 rounded-lg text-slate-400 hover:text-white transition flex items-center gap-1.5"><i data-lucide="file-text" class="w-3.5 h-3.5"></i> Teks Polos</button>
             </div>
           </div>
 
@@ -454,7 +454,7 @@
             <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
               <div class="sm:col-span-3">
                 <label class="text-xs font-semibold text-slate-300 block mb-1.5">Judul Pengumuman (Embed)</label>
-                <input id="annTitle" type="text" class="input-field" placeholder="📢 PENGUMUMAN RESMI WANDER ROLEPLAY" oninput="renderAnnPreview()" />
+                <input id="annTitle" type="text" class="input-field" placeholder="PENGUMUMAN RESMI WANDER ROLEPLAY" oninput="renderAnnPreview()" />
               </div>
               <div>
                 <label class="text-xs font-semibold text-slate-300 block mb-1.5">Warna Garis</label>
@@ -507,107 +507,13 @@
             <div id="annPrevEmbed" class="bg-[#2B2D31] rounded-lg p-3.5 border-l-4 border-[#E67E22] space-y-2">
               <div class="flex justify-between gap-3">
                 <div class="min-w-0 flex-1 space-y-1.5">
-                  <h4 id="annPrevTitle" class="font-bold text-white text-sm">📢 PENGUMUMAN RESMI WANDER ROLEPLAY</h4>
+                  <h4 id="annPrevTitle" class="font-bold text-white text-sm">PENGUMUMAN RESMI WANDER ROLEPLAY</h4>
                   <p id="annPrevDesc" class="text-slate-300 text-xs whitespace-pre-wrap leading-relaxed">Isi pesan pengumuman kamu akan muncul di sini...</p>
                 </div>
                 <img id="annPrevThumbImg" src="" class="hidden w-14 h-14 rounded-lg object-cover shrink-0" />
               </div>
               <img id="annPrevBannerImg" src="" class="hidden w-full max-h-48 rounded-lg object-cover mt-2" />
               <p id="annPrevFooter" class="text-[11px] text-slate-400 pt-1">Wander Roleplay • Wonderful City</p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- LIVE HEALTH CHART & AUTO-DETECTED SERVER REGION / SPECS / ROUTES -->
-      <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
-        <!-- Live Health & Telemetry Wave Chart -->
-        <div class="glass-surface rounded-2xl p-5 xl:col-span-7 space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 class="font-bold text-sm text-white flex items-center gap-2">
-                <i data-lucide="activity" class="w-4 h-4 text-emerald-400"></i> Statistik Realtime Server Health
-              </h3>
-              <p class="text-[11px] text-slate-400 mt-0.5">Grafik naik-turun CPU, RAM, &amp; Health Score secara live setiap 2.5 detik.</p>
-            </div>
-            <div class="flex items-center gap-2 text-[11px] font-bold">
-              <span id="liveHealthBadge" class="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/25">Health: --%</span>
-              <span id="liveLoopBadge" class="px-2.5 py-1 rounded-full bg-sky-500/15 text-sky-400 border border-sky-500/25">Loop: -- ms</span>
-            </div>
-          </div>
-
-          <!-- Live Metric Pills -->
-          <div class="grid grid-cols-3 gap-2.5 text-xs">
-            <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800">
-              <span class="text-[10px] text-slate-400 flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-400"></span> Health Score</span>
-              <p id="chartHealthVal" class="text-lg font-extrabold text-emerald-400 mt-0.5">--%</p>
-            </div>
-            <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800">
-              <span class="text-[10px] text-slate-400 flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-amber-400"></span> CPU Load</span>
-              <p id="chartCpuVal" class="text-lg font-extrabold text-amber-400 mt-0.5">--%</p>
-            </div>
-            <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800">
-              <span class="text-[10px] text-slate-400 flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-sky-400"></span> Host RAM</span>
-              <p id="chartRamVal" class="text-lg font-extrabold text-sky-400 mt-0.5">--%</p>
-            </div>
-          </div>
-
-          <!-- Crisp SVG Oscillating Chart -->
-          <div class="rounded-2xl bg-slate-950/75 border border-slate-800/80 p-3 relative overflow-hidden">
-            <svg id="healthChartSvg" viewBox="0 0 600 170" class="w-full h-44 overflow-visible" preserveAspectRatio="none">
-              <defs>
-                <linearGradient id="gradHealth" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stop-color="#10B981" stop-opacity="0.32" />
-                  <stop offset="100%" stop-color="#10B981" stop-opacity="0" />
-                </linearGradient>
-                <linearGradient id="gradCpu" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.24" />
-                  <stop offset="100%" stop-color="#F59E0B" stop-opacity="0" />
-                </linearGradient>
-              </defs>
-              <!-- Grid lines -->
-              <line x1="0" y1="34" x2="600" y2="34" stroke="rgba(148,163,184,0.1)" stroke-dasharray="4 4" />
-              <line x1="0" y1="85" x2="600" y2="85" stroke="rgba(148,163,184,0.1)" stroke-dasharray="4 4" />
-              <line x1="0" y1="136" x2="600" y2="136" stroke="rgba(148,163,184,0.1)" stroke-dasharray="4 4" />
-              <polygon id="areaHealth" fill="url(#gradHealth)" points="0,170 600,170" />
-              <polygon id="areaCpu" fill="url(#gradCpu)" points="0,170 600,170" />
-              <polyline id="lineHealth" fill="none" stroke="#10B981" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="" />
-              <polyline id="lineCpu" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="" />
-              <polyline id="lineRam" fill="none" stroke="#38BDF8" stroke-width="2" stroke-dasharray="5 3" stroke-linecap="round" stroke-linejoin="round" points="" />
-            </svg>
-            <div class="flex justify-between text-[10px] text-slate-500 mt-1 px-1">
-              <span>-75 detik</span>
-              <span>Update Otomatis Realtime (SSE)</span>
-              <span>Sekarang</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Auto-Detected Server Region, Specs & Routes -->
-        <div class="glass-surface rounded-2xl p-5 xl:col-span-5 space-y-4">
-          <h3 class="font-bold text-sm text-white flex items-center gap-2">
-            <i data-lucide="globe" class="w-4 h-4 text-sky-400"></i> Region, Route &amp; Spek Server (Auto-Deteksi)
-          </h3>
-          <div class="space-y-2.5 text-xs">
-            <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800 space-y-1.5">
-              <p class="text-[10px] font-bold uppercase tracking-wider text-amber-400">📍 Lokasi &amp; Region Host</p>
-              <div class="flex justify-between gap-2"><span class="text-slate-400">Region / Negara</span><span id="sysRegion" class="font-bold text-white text-right">--</span></div>
-              <div class="flex justify-between gap-2"><span class="text-slate-400">Provider / ISP</span><span id="sysIsp" class="font-semibold text-slate-200 text-right truncate max-w-[200px]">--</span></div>
-              <div class="flex justify-between gap-2"><span class="text-slate-400">Zona Waktu &amp; IP</span><span id="sysTzIp" class="font-mono text-[11px] text-sky-400 text-right">--</span></div>
-            </div>
-
-            <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800 space-y-1.5">
-              <p class="text-[10px] font-bold uppercase tracking-wider text-emerald-400">🛣️ Route &amp; Koneksi Jaringan</p>
-              <div class="flex justify-between gap-2"><span class="text-slate-400">Discord Gateway</span><span id="sysGateway" class="font-semibold text-emerald-400 text-right">--</span></div>
-              <div class="flex justify-between gap-2"><span class="text-slate-400">Route Web Panel</span><span id="sysWebRoute" class="font-mono text-[11px] text-slate-200 text-right">--</span></div>
-              <div class="flex justify-between gap-2"><span class="text-slate-400">Lavalink Cluster</span><span id="sysLavaRoute" class="font-semibold text-amber-400 text-right">--</span></div>
-            </div>
-
-            <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800 space-y-1.5">
-              <p class="text-[10px] font-bold uppercase tracking-wider text-purple-400">⚙️ Spesifikasi Hardware Asli</p>
-              <div class="flex justify-between gap-2"><span class="text-slate-400">Processor (CPU)</span><span id="sysCpuModel" class="font-semibold text-white text-right truncate max-w-[210px]">--</span></div>
-              <div class="flex justify-between gap-2"><span class="text-slate-400">RAM Host / Bot</span><span id="sysRamDetail" class="font-semibold text-sky-300 text-right">--</span></div>
-              <div class="flex justify-between gap-2"><span class="text-slate-400">OS &amp; Runtime</span><span id="sysOsRuntime" class="font-semibold text-slate-200 text-right">--</span></div>
             </div>
           </div>
         </div>
@@ -685,9 +591,9 @@
               <div>
                 <label class="text-[11px] text-slate-400 block mb-1">Tata Letak (Layout)</label>
                 <select id="welCardLayout" class="input-field text-xs py-1.5" onchange="renderWelcomePreview()">
-                  <option value="left">◀️ Kiri (Default)</option>
-                  <option value="center">🔼 Tengah (Center)</option>
-                  <option value="right">▶️ Kanan (Right)</option>
+                  <option value="left">Kiri (Default)</option>
+                  <option value="center">Tengah (Center)</option>
+                  <option value="right">Kanan (Right)</option>
                 </select>
               </div>
               <div>
@@ -808,9 +714,9 @@
               <div>
                 <label class="text-[11px] text-slate-400 block mb-1">Tata Letak (Layout)</label>
                 <select id="gbCardLayout" class="input-field text-xs py-1.5" onchange="renderGoodbyePreview()">
-                  <option value="left">◀️ Kiri (Default)</option>
-                  <option value="center">🔼 Tengah (Center)</option>
-                  <option value="right">▶️ Kanan (Right)</option>
+                  <option value="left">Kiri (Default)</option>
+                  <option value="center">Tengah (Center)</option>
+                  <option value="right">Kanan (Right)</option>
                 </select>
               </div>
               <div>
@@ -935,9 +841,9 @@
               <div>
                 <label class="text-xs font-semibold text-slate-300 block mb-1">Tindakan Otomatis</label>
                 <select id="cfgHoneypotAction" class="input-field">
-                  <option value="ban">🔨 Ban Permanen + Hapus Pesan</option>
-                  <option value="kick">👢 Kick dari Server</option>
-                  <option value="timeout">🔇 Timeout 24 Jam</option>
+                  <option value="ban">Ban Permanen + Hapus Pesan</option>
+                  <option value="kick">Kick dari Server</option>
+                  <option value="timeout">Timeout 24 Jam</option>
                 </select>
               </div>
             </div>
@@ -978,100 +884,6 @@
               <button onclick="saveFiveM()" class="flex-1 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold text-xs transition">Simpan FiveM</button>
               <button onclick="resetSettings('channels')" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-rose-500/20 text-rose-300 font-bold text-xs transition">Reset Channels</button>
               <button onclick="resetSettings('roles')" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-rose-500/20 text-rose-300 font-bold text-xs transition">Reset Roles</button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- LIVE HEALTH CHART & AUTO-DETECTED SERVER REGION / SPECS / ROUTES -->
-      <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
-        <!-- Live Health & Telemetry Wave Chart -->
-        <div class="glass-surface rounded-2xl p-5 xl:col-span-7 space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 class="font-bold text-sm text-white flex items-center gap-2">
-                <i data-lucide="activity" class="w-4 h-4 text-emerald-400"></i> Statistik Realtime Server Health
-              </h3>
-              <p class="text-[11px] text-slate-400 mt-0.5">Grafik naik-turun CPU, RAM, &amp; Health Score secara live setiap 2.5 detik.</p>
-            </div>
-            <div class="flex items-center gap-2 text-[11px] font-bold">
-              <span id="liveHealthBadge" class="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/25">Health: --%</span>
-              <span id="liveLoopBadge" class="px-2.5 py-1 rounded-full bg-sky-500/15 text-sky-400 border border-sky-500/25">Loop: -- ms</span>
-            </div>
-          </div>
-
-          <!-- Live Metric Pills -->
-          <div class="grid grid-cols-3 gap-2.5 text-xs">
-            <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800">
-              <span class="text-[10px] text-slate-400 flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-400"></span> Health Score</span>
-              <p id="chartHealthVal" class="text-lg font-extrabold text-emerald-400 mt-0.5">--%</p>
-            </div>
-            <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800">
-              <span class="text-[10px] text-slate-400 flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-amber-400"></span> CPU Load</span>
-              <p id="chartCpuVal" class="text-lg font-extrabold text-amber-400 mt-0.5">--%</p>
-            </div>
-            <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800">
-              <span class="text-[10px] text-slate-400 flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-sky-400"></span> Host RAM</span>
-              <p id="chartRamVal" class="text-lg font-extrabold text-sky-400 mt-0.5">--%</p>
-            </div>
-          </div>
-
-          <!-- Crisp SVG Oscillating Chart -->
-          <div class="rounded-2xl bg-slate-950/75 border border-slate-800/80 p-3 relative overflow-hidden">
-            <svg id="healthChartSvg" viewBox="0 0 600 170" class="w-full h-44 overflow-visible" preserveAspectRatio="none">
-              <defs>
-                <linearGradient id="gradHealth" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stop-color="#10B981" stop-opacity="0.32" />
-                  <stop offset="100%" stop-color="#10B981" stop-opacity="0" />
-                </linearGradient>
-                <linearGradient id="gradCpu" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.24" />
-                  <stop offset="100%" stop-color="#F59E0B" stop-opacity="0" />
-                </linearGradient>
-              </defs>
-              <!-- Grid lines -->
-              <line x1="0" y1="34" x2="600" y2="34" stroke="rgba(148,163,184,0.1)" stroke-dasharray="4 4" />
-              <line x1="0" y1="85" x2="600" y2="85" stroke="rgba(148,163,184,0.1)" stroke-dasharray="4 4" />
-              <line x1="0" y1="136" x2="600" y2="136" stroke="rgba(148,163,184,0.1)" stroke-dasharray="4 4" />
-              <polygon id="areaHealth" fill="url(#gradHealth)" points="0,170 600,170" />
-              <polygon id="areaCpu" fill="url(#gradCpu)" points="0,170 600,170" />
-              <polyline id="lineHealth" fill="none" stroke="#10B981" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="" />
-              <polyline id="lineCpu" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="" />
-              <polyline id="lineRam" fill="none" stroke="#38BDF8" stroke-width="2" stroke-dasharray="5 3" stroke-linecap="round" stroke-linejoin="round" points="" />
-            </svg>
-            <div class="flex justify-between text-[10px] text-slate-500 mt-1 px-1">
-              <span>-75 detik</span>
-              <span>Update Otomatis Realtime (SSE)</span>
-              <span>Sekarang</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Auto-Detected Server Region, Specs & Routes -->
-        <div class="glass-surface rounded-2xl p-5 xl:col-span-5 space-y-4">
-          <h3 class="font-bold text-sm text-white flex items-center gap-2">
-            <i data-lucide="globe" class="w-4 h-4 text-sky-400"></i> Region, Route &amp; Spek Server (Auto-Deteksi)
-          </h3>
-          <div class="space-y-2.5 text-xs">
-            <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800 space-y-1.5">
-              <p class="text-[10px] font-bold uppercase tracking-wider text-amber-400">📍 Lokasi &amp; Region Host</p>
-              <div class="flex justify-between gap-2"><span class="text-slate-400">Region / Negara</span><span id="sysRegion" class="font-bold text-white text-right">--</span></div>
-              <div class="flex justify-between gap-2"><span class="text-slate-400">Provider / ISP</span><span id="sysIsp" class="font-semibold text-slate-200 text-right truncate max-w-[200px]">--</span></div>
-              <div class="flex justify-between gap-2"><span class="text-slate-400">Zona Waktu &amp; IP</span><span id="sysTzIp" class="font-mono text-[11px] text-sky-400 text-right">--</span></div>
-            </div>
-
-            <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800 space-y-1.5">
-              <p class="text-[10px] font-bold uppercase tracking-wider text-emerald-400">🛣️ Route &amp; Koneksi Jaringan</p>
-              <div class="flex justify-between gap-2"><span class="text-slate-400">Discord Gateway</span><span id="sysGateway" class="font-semibold text-emerald-400 text-right">--</span></div>
-              <div class="flex justify-between gap-2"><span class="text-slate-400">Route Web Panel</span><span id="sysWebRoute" class="font-mono text-[11px] text-slate-200 text-right">--</span></div>
-              <div class="flex justify-between gap-2"><span class="text-slate-400">Lavalink Cluster</span><span id="sysLavaRoute" class="font-semibold text-amber-400 text-right">--</span></div>
-            </div>
-
-            <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800 space-y-1.5">
-              <p class="text-[10px] font-bold uppercase tracking-wider text-purple-400">⚙️ Spesifikasi Hardware Asli</p>
-              <div class="flex justify-between gap-2"><span class="text-slate-400">Processor (CPU)</span><span id="sysCpuModel" class="font-semibold text-white text-right truncate max-w-[210px]">--</span></div>
-              <div class="flex justify-between gap-2"><span class="text-slate-400">RAM Host / Bot</span><span id="sysRamDetail" class="font-semibold text-sky-300 text-right">--</span></div>
-              <div class="flex justify-between gap-2"><span class="text-slate-400">OS &amp; Runtime</span><span id="sysOsRuntime" class="font-semibold text-slate-200 text-right">--</span></div>
             </div>
           </div>
         </div>
@@ -1208,12 +1020,12 @@
               </div>
             </div>
             <div class="flex flex-wrap gap-2">
-              <button onclick="musicControl('pause')" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold">⏸️ Pause</button>
-              <button onclick="musicControl('resume')" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold">▶️ Resume</button>
-              <button onclick="musicControl('skip')" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold">⏭️ Skip</button>
-              <button onclick="musicControl('stop')" class="px-3 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 text-xs font-bold">⏹️ Stop</button>
-              <button onclick="musicControl('autoplay')" class="px-3 py-2 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 text-purple-300 text-xs font-bold">📻 Autoplay</button>
-              <button onclick="musicControl('247')" class="px-3 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 text-xs font-bold">⏰ 24/7</button>
+              <button onclick="musicControl('pause')" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold flex items-center gap-1.5 transition"><i data-lucide="pause" class="w-3.5 h-3.5"></i> Pause</button>
+              <button onclick="musicControl('resume')" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold flex items-center gap-1.5 transition"><i data-lucide="play" class="w-3.5 h-3.5"></i> Resume</button>
+              <button onclick="musicControl('skip')" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold flex items-center gap-1.5 transition"><i data-lucide="skip-forward" class="w-3.5 h-3.5"></i> Skip</button>
+              <button onclick="musicControl('stop')" class="px-3 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 text-xs font-bold flex items-center gap-1.5 transition"><i data-lucide="square" class="w-3.5 h-3.5"></i> Stop</button>
+              <button onclick="musicControl('autoplay')" class="px-3 py-2 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 text-purple-300 text-xs font-bold flex items-center gap-1.5 transition"><i data-lucide="radio" class="w-3.5 h-3.5"></i> Autoplay</button>
+              <button onclick="musicControl('247')" class="px-3 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 text-xs font-bold flex items-center gap-1.5 transition"><i data-lucide="clock" class="w-3.5 h-3.5"></i> 24/7</button>
             </div>
           </div>
         </div>
@@ -1411,7 +1223,7 @@
         document.getElementById('statMembers').textContent = data.guild.memberCount.toLocaleString('id-ID');
         document.getElementById('statGuildName').textContent = data.guild.name;
         document.getElementById('statFiveM').textContent = data.fivem.online ? `${data.fivem.players} / ${data.fivem.maxPlayers}` : 'Offline';
-        document.getElementById('statFiveMStatus').textContent = data.fivem.online ? `🟢 Online • ${data.fivem.cfxConnect}` : `🔴 Offline • ${data.fivem.ip}:${data.fivem.port}`;
+        document.getElementById('statFiveMStatus').textContent = data.fivem.online ? `Online • ${data.fivem.cfxConnect}` : `Offline • ${data.fivem.ip}:${data.fivem.port}`;
         document.getElementById('statTickets').textContent = `${data.stats.openTickets} Terbuka`;
         document.getElementById('statPendingWL').textContent = `${data.stats.pendingWhitelist} whitelist menunggu`;
         document.getElementById('statHoneypot').textContent = `${data.stats.honeypotCatches} Terdeteksi`;
@@ -1465,10 +1277,10 @@
         populateSelect('cfgModRole', roles, s.mod_role_id, '-- Pilih Mod Role --', '@');
         populateSelect('cfgCitizenRole', roles, s.citizen_role_id, '-- Pilih Citizen Role --', '@');
         populateSelect('cfgModLogs', chs, s.mod_logs_channel_id, '-- Pilih Mod-Logs --', '#');
-        populateSelect('cfgTicketCat', cats, s.ticket_category_id, '-- Pilih Kategori --', '📁 ');
+        populateSelect('cfgTicketCat', cats, s.ticket_category_id, '-- Pilih Kategori --', '');
         populateSelect('cfgTicketLogs', chs, s.ticket_logs_channel_id, '-- Pilih Ticket-Logs --', '#');
         populateSelect('tktPanelChannel', chs, '', '-- Pilih Channel Panel --', '#');
-        populateSelect('tktCategory', cats, s.ticket_category_id, '-- Pilih Kategori --', '📁 ');
+        populateSelect('tktCategory', cats, s.ticket_category_id, '-- Pilih Kategori --', '');
         populateSelect('tktLogsChannel', chs, s.ticket_logs_channel_id, '-- Pilih Ticket-Logs --', '#');
         populateSelect('cfgSuggestCh', chs, s.suggestion_channel_id, '-- Pilih Saran Channel --', '#');
         populateSelect('cfgWlCh', chs, s.whitelist_log_channel_id, '-- Pilih Whitelist Log --', '#');
@@ -1499,8 +1311,9 @@
               <p class="font-bold text-white">${escapeHtml(n.id)}</p>
               <p class="text-[11px] text-slate-400">${escapeHtml(n.host)}</p>
             </div>
-            <span class="px-2.5 py-1 rounded-full font-bold text-[11px] ${n.connected ? 'bg-emerald-500/15 text-emerald-400' : 'bg-rose-500/15 text-rose-400'}">
-              ${n.connected ? '🟢 Connected' : '🔴 Disconnected'}
+            <span class="px-2.5 py-1 rounded-full font-bold text-[11px] flex items-center gap-1.5 ${n.connected ? 'bg-emerald-500/15 text-emerald-400' : 'bg-rose-500/15 text-rose-400'}">
+              <span class="w-2 h-2 rounded-full ${n.connected ? 'bg-emerald-400' : 'bg-rose-400'}"></span>
+              ${n.connected ? 'Connected' : 'Disconnected'}
             </span>
           </div>
         `).join('');
@@ -1546,7 +1359,7 @@
       const emb = document.getElementById('annPrevEmbed');
       emb.classList.remove('hidden');
       emb.style.borderLeftColor = document.getElementById('annColor').value || '#E67E22';
-      document.getElementById('annPrevTitle').textContent = document.getElementById('annTitle').value || '📢 PENGUMUMAN RESMI WANDER ROLEPLAY';
+      document.getElementById('annPrevTitle').textContent = document.getElementById('annTitle').value || 'PENGUMUMAN RESMI WANDER ROLEPLAY';
       document.getElementById('annPrevDesc').textContent = content;
       document.getElementById('annPrevFooter').textContent = document.getElementById('annFooter').value || 'Wander Roleplay • Wonderful City';
 
@@ -1898,7 +1711,7 @@
           : data.giveaways.map(g => `
             <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800 flex items-center justify-between text-xs gap-2">
               <div>
-                <p class="font-bold text-white">🎁 ${escapeHtml(g.prize)}</p>
+                <p class="font-bold text-white flex items-center gap-1.5"><i data-lucide="gift" class="w-3.5 h-3.5 text-amber-400"></i> ${escapeHtml(g.prize)}</p>
                 <p class="text-[11px] text-slate-400">${g.winners_count} pemenang</p>
               </div>
               ${g.ended === 0 ? `<button onclick="endGiveaway('${g.message_id}')" class="px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 font-bold">Akhiri</button>` : '<span class="text-slate-500 font-bold">Selesai</span>'}
@@ -1909,10 +1722,11 @@
           ? '<p class="text-xs text-slate-500">Belum ada polling suara.</p>'
           : data.polls.map(p => `
             <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800 flex items-center justify-between text-xs gap-2">
-              <p class="font-bold text-white truncate">📊 ${escapeHtml(p.question)}</p>
+              <p class="font-bold text-white truncate flex items-center gap-1.5"><i data-lucide="bar-chart-2" class="w-3.5 h-3.5 text-sky-400 shrink-0"></i> ${escapeHtml(p.question)}</p>
               ${p.active === 1 ? `<button onclick="endPoll('${p.message_id}')" class="px-3 py-1.5 rounded-lg bg-sky-500 text-slate-950 font-bold shrink-0">Tutup</button>` : '<span class="text-slate-500 font-bold">Ditutup</span>'}
             </div>
           `).join('');
+        lucide.createIcons();
       } catch (e) { showToast(e.message, 'error'); }
     }
 
@@ -2050,23 +1864,24 @@
             </div>
             <div class="flex flex-wrap items-center gap-2 shrink-0">
               <button onclick="openTranscriptModal('${escapeHtml(t.ticket_id)}', ${t.status !== 'closed'})"
-                      class="px-3 py-1.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 font-bold flex items-center gap-1 transition">
-                👁️ Lihat Transcript
+                      class="px-3 py-1.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 font-bold flex items-center gap-1.5 transition">
+                <i data-lucide="eye" class="w-3.5 h-3.5"></i> Lihat Transcript
               </button>
               <a href="/api/dashboard/tickets/${encodeURIComponent(t.ticket_id)}/transcript.txt?guildId=${encodeURIComponent(currentGuildId)}"
-                 class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold flex items-center gap-1 transition">
-                ⬇️ .TXT
+                 class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold flex items-center gap-1.5 transition">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i> .TXT
               </a>
               ${t.status !== 'closed' ? `
                 <button onclick="closeTicketFromWeb('${escapeHtml(t.ticket_id)}')"
-                        class="px-3 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 font-bold transition">
-                  🔒 Tutup
+                        class="px-3 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 font-bold flex items-center gap-1.5 transition">
+                  <i data-lucide="lock" class="w-3.5 h-3.5"></i> Tutup
                 </button>
               ` : ''}
             </div>
           </div>
         `;
       }).join('');
+      lucide.createIcons();
     }
 
     async function sendTicketPanel() {
@@ -2116,7 +1931,7 @@
                   <span class="text-[10px] text-slate-500">${new Date(m.timestamp).toLocaleString('id-ID')}</span>
                 </div>
                 <p class="text-xs text-slate-200 whitespace-pre-wrap mt-1 leading-relaxed">${escapeHtml(m.content || '')}</p>
-                ${(m.attachments || []).map(a => `<a href="${escapeHtml(a)}" target="_blank" class="inline-block mt-1.5 text-[11px] text-sky-400 hover:underline mr-2">📎 Lampiran</a>`).join('')}
+                ${(m.attachments || []).map(a => `<a href="${escapeHtml(a)}" target="_blank" class="inline-flex items-center gap-1 mt-1.5 text-[11px] text-sky-400 hover:underline mr-2"><i data-lucide="paperclip" class="w-3 h-3"></i> Lampiran</a>`).join('')}
               </div>
             </div>
           `).join('');
