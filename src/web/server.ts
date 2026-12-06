@@ -364,7 +364,11 @@ export function startWebServer(client: WanderBotClient): http.Server {
         });
 
         if (!tokenRes.ok) {
-          console.error('[WEB AUTH] Token exchange failed:', await tokenRes.text());
+          const errBody = await tokenRes.text();
+          console.error(
+            `[WEB AUTH] Token exchange failed (clientId=${clientId}, secretLen=${clientSecret.length}, redirectUri=${getRedirectUri(req)}):`,
+            errBody
+          );
           return redirect(res, '/?error=auth_failed');
         }
 

@@ -172,12 +172,12 @@ try {
 export const config = {
   ...loadedConfig,
   env: {
-    token: process.env.DISCORD_TOKEN || '',
-    clientId: process.env.CLIENT_ID || '',
-    clientSecret: process.env.DISCORD_CLIENT_SECRET || '',
-    redirectUri: process.env.DISCORD_REDIRECT_URI || '',
-    guildId: process.env.GUILD_ID || '',
-    databasePath: process.env.DATABASE_PATH || './data/wander.sqlite',
+    token: (process.env.DISCORD_TOKEN || '').trim(),
+    clientId: (process.env.CLIENT_ID || process.env.DISCORD_CLIENT_ID || '').trim(),
+    clientSecret: (process.env.DISCORD_CLIENT_SECRET || process.env.CLIENT_SECRET || '').trim(),
+    redirectUri: (process.env.DISCORD_REDIRECT_URI || '').trim(),
+    guildId: (process.env.GUILD_ID || '').trim(),
+    databasePath: (process.env.DATABASE_PATH || './data/wander.sqlite').trim(),
     webPort: parseInt(process.env.WEB_PORT || process.env.PORT || String(loadedConfig.dashboard?.port || 3000), 10),
     sessionSecret: process.env.SESSION_SECRET || 'wander-roleplay-super-secret-key-2026',
     dashboardWhitelistIds: (process.env.DASHBOARD_WHITELIST_IDS || '')
