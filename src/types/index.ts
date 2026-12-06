@@ -22,6 +22,14 @@ export interface Event {
   execute: (...args: any[]) => Promise<any> | any;
 }
 
+export interface GreetingCardStyleConfig {
+  headline?: string;
+  subline?: string;
+  font?: 'sans' | 'serif' | 'mono' | 'display' | 'modern';
+  layout?: 'left' | 'center' | 'right';
+  overlayOpacity?: number;
+}
+
 export interface GuildSettings {
   guild_id: string;
   admin_role_id?: string | null;
@@ -34,6 +42,7 @@ export interface GuildSettings {
   welcome_image_url?: string | null;
   welcome_color?: string | null;
   welcome_card_enabled?: number;
+  welcome_card_config?: string | null;
   welcome_enabled?: number;
   goodbye_channel_id?: string | null;
   goodbye_title?: string | null;
@@ -41,6 +50,7 @@ export interface GuildSettings {
   goodbye_image_url?: string | null;
   goodbye_color?: string | null;
   goodbye_card_enabled?: number;
+  goodbye_card_config?: string | null;
   goodbye_enabled?: number;
   ticket_category_id?: string | null;
   ticket_logs_channel_id?: string | null;

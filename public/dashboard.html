@@ -324,6 +324,100 @@
           </div>
         </div>
       </div>
+
+      <!-- LIVE HEALTH CHART & AUTO-DETECTED SERVER REGION / SPECS / ROUTES -->
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+        <!-- Live Health & Telemetry Wave Chart -->
+        <div class="glass-surface rounded-2xl p-5 xl:col-span-7 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="font-bold text-sm text-white flex items-center gap-2">
+                <i data-lucide="activity" class="w-4 h-4 text-emerald-400"></i> Statistik Realtime Server Health
+              </h3>
+              <p class="text-[11px] text-slate-400 mt-0.5">Grafik naik-turun CPU, RAM, &amp; Health Score secara live setiap 2.5 detik.</p>
+            </div>
+            <div class="flex items-center gap-2 text-[11px] font-bold">
+              <span id="liveHealthBadge" class="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/25">Health: --%</span>
+              <span id="liveLoopBadge" class="px-2.5 py-1 rounded-full bg-sky-500/15 text-sky-400 border border-sky-500/25">Loop: -- ms</span>
+            </div>
+          </div>
+
+          <!-- Live Metric Pills -->
+          <div class="grid grid-cols-3 gap-2.5 text-xs">
+            <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800">
+              <span class="text-[10px] text-slate-400 flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-400"></span> Health Score</span>
+              <p id="chartHealthVal" class="text-lg font-extrabold text-emerald-400 mt-0.5">--%</p>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800">
+              <span class="text-[10px] text-slate-400 flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-amber-400"></span> CPU Load</span>
+              <p id="chartCpuVal" class="text-lg font-extrabold text-amber-400 mt-0.5">--%</p>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800">
+              <span class="text-[10px] text-slate-400 flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-sky-400"></span> Host RAM</span>
+              <p id="chartRamVal" class="text-lg font-extrabold text-sky-400 mt-0.5">--%</p>
+            </div>
+          </div>
+
+          <!-- Crisp SVG Oscillating Chart -->
+          <div class="rounded-2xl bg-slate-950/75 border border-slate-800/80 p-3 relative overflow-hidden">
+            <svg id="healthChartSvg" viewBox="0 0 600 170" class="w-full h-44 overflow-visible" preserveAspectRatio="none">
+              <defs>
+                <linearGradient id="gradHealth" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#10B981" stop-opacity="0.32" />
+                  <stop offset="100%" stop-color="#10B981" stop-opacity="0" />
+                </linearGradient>
+                <linearGradient id="gradCpu" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.24" />
+                  <stop offset="100%" stop-color="#F59E0B" stop-opacity="0" />
+                </linearGradient>
+              </defs>
+              <!-- Grid lines -->
+              <line x1="0" y1="34" x2="600" y2="34" stroke="rgba(148,163,184,0.1)" stroke-dasharray="4 4" />
+              <line x1="0" y1="85" x2="600" y2="85" stroke="rgba(148,163,184,0.1)" stroke-dasharray="4 4" />
+              <line x1="0" y1="136" x2="600" y2="136" stroke="rgba(148,163,184,0.1)" stroke-dasharray="4 4" />
+              <polygon id="areaHealth" fill="url(#gradHealth)" points="0,170 600,170" />
+              <polygon id="areaCpu" fill="url(#gradCpu)" points="0,170 600,170" />
+              <polyline id="lineHealth" fill="none" stroke="#10B981" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="" />
+              <polyline id="lineCpu" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="" />
+              <polyline id="lineRam" fill="none" stroke="#38BDF8" stroke-width="2" stroke-dasharray="5 3" stroke-linecap="round" stroke-linejoin="round" points="" />
+            </svg>
+            <div class="flex justify-between text-[10px] text-slate-500 mt-1 px-1">
+              <span>-75 detik</span>
+              <span>Update Otomatis Realtime (SSE)</span>
+              <span>Sekarang</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Auto-Detected Server Region, Specs & Routes -->
+        <div class="glass-surface rounded-2xl p-5 xl:col-span-5 space-y-4">
+          <h3 class="font-bold text-sm text-white flex items-center gap-2">
+            <i data-lucide="globe" class="w-4 h-4 text-sky-400"></i> Region, Route &amp; Spek Server (Auto-Deteksi)
+          </h3>
+          <div class="space-y-2.5 text-xs">
+            <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800 space-y-1.5">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-amber-400">📍 Lokasi &amp; Region Host</p>
+              <div class="flex justify-between gap-2"><span class="text-slate-400">Region / Negara</span><span id="sysRegion" class="font-bold text-white text-right">--</span></div>
+              <div class="flex justify-between gap-2"><span class="text-slate-400">Provider / ISP</span><span id="sysIsp" class="font-semibold text-slate-200 text-right truncate max-w-[200px]">--</span></div>
+              <div class="flex justify-between gap-2"><span class="text-slate-400">Zona Waktu &amp; IP</span><span id="sysTzIp" class="font-mono text-[11px] text-sky-400 text-right">--</span></div>
+            </div>
+
+            <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800 space-y-1.5">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-emerald-400">🛣️ Route &amp; Koneksi Jaringan</p>
+              <div class="flex justify-between gap-2"><span class="text-slate-400">Discord Gateway</span><span id="sysGateway" class="font-semibold text-emerald-400 text-right">--</span></div>
+              <div class="flex justify-between gap-2"><span class="text-slate-400">Route Web Panel</span><span id="sysWebRoute" class="font-mono text-[11px] text-slate-200 text-right">--</span></div>
+              <div class="flex justify-between gap-2"><span class="text-slate-400">Lavalink Cluster</span><span id="sysLavaRoute" class="font-semibold text-amber-400 text-right">--</span></div>
+            </div>
+
+            <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800 space-y-1.5">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-purple-400">⚙️ Spesifikasi Hardware Asli</p>
+              <div class="flex justify-between gap-2"><span class="text-slate-400">Processor (CPU)</span><span id="sysCpuModel" class="font-semibold text-white text-right truncate max-w-[210px]">--</span></div>
+              <div class="flex justify-between gap-2"><span class="text-slate-400">RAM Host / Bot</span><span id="sysRamDetail" class="font-semibold text-sky-300 text-right">--</span></div>
+              <div class="flex justify-between gap-2"><span class="text-slate-400">OS &amp; Runtime</span><span id="sysOsRuntime" class="font-semibold text-slate-200 text-right">--</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
     </section>
 
     <!-- ==================== TAB 2: ANNOUNCEMENT STUDIO ==================== -->
@@ -424,6 +518,100 @@
           </div>
         </div>
       </div>
+
+      <!-- LIVE HEALTH CHART & AUTO-DETECTED SERVER REGION / SPECS / ROUTES -->
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+        <!-- Live Health & Telemetry Wave Chart -->
+        <div class="glass-surface rounded-2xl p-5 xl:col-span-7 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="font-bold text-sm text-white flex items-center gap-2">
+                <i data-lucide="activity" class="w-4 h-4 text-emerald-400"></i> Statistik Realtime Server Health
+              </h3>
+              <p class="text-[11px] text-slate-400 mt-0.5">Grafik naik-turun CPU, RAM, &amp; Health Score secara live setiap 2.5 detik.</p>
+            </div>
+            <div class="flex items-center gap-2 text-[11px] font-bold">
+              <span id="liveHealthBadge" class="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/25">Health: --%</span>
+              <span id="liveLoopBadge" class="px-2.5 py-1 rounded-full bg-sky-500/15 text-sky-400 border border-sky-500/25">Loop: -- ms</span>
+            </div>
+          </div>
+
+          <!-- Live Metric Pills -->
+          <div class="grid grid-cols-3 gap-2.5 text-xs">
+            <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800">
+              <span class="text-[10px] text-slate-400 flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-400"></span> Health Score</span>
+              <p id="chartHealthVal" class="text-lg font-extrabold text-emerald-400 mt-0.5">--%</p>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800">
+              <span class="text-[10px] text-slate-400 flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-amber-400"></span> CPU Load</span>
+              <p id="chartCpuVal" class="text-lg font-extrabold text-amber-400 mt-0.5">--%</p>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800">
+              <span class="text-[10px] text-slate-400 flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-sky-400"></span> Host RAM</span>
+              <p id="chartRamVal" class="text-lg font-extrabold text-sky-400 mt-0.5">--%</p>
+            </div>
+          </div>
+
+          <!-- Crisp SVG Oscillating Chart -->
+          <div class="rounded-2xl bg-slate-950/75 border border-slate-800/80 p-3 relative overflow-hidden">
+            <svg id="healthChartSvg" viewBox="0 0 600 170" class="w-full h-44 overflow-visible" preserveAspectRatio="none">
+              <defs>
+                <linearGradient id="gradHealth" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#10B981" stop-opacity="0.32" />
+                  <stop offset="100%" stop-color="#10B981" stop-opacity="0" />
+                </linearGradient>
+                <linearGradient id="gradCpu" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.24" />
+                  <stop offset="100%" stop-color="#F59E0B" stop-opacity="0" />
+                </linearGradient>
+              </defs>
+              <!-- Grid lines -->
+              <line x1="0" y1="34" x2="600" y2="34" stroke="rgba(148,163,184,0.1)" stroke-dasharray="4 4" />
+              <line x1="0" y1="85" x2="600" y2="85" stroke="rgba(148,163,184,0.1)" stroke-dasharray="4 4" />
+              <line x1="0" y1="136" x2="600" y2="136" stroke="rgba(148,163,184,0.1)" stroke-dasharray="4 4" />
+              <polygon id="areaHealth" fill="url(#gradHealth)" points="0,170 600,170" />
+              <polygon id="areaCpu" fill="url(#gradCpu)" points="0,170 600,170" />
+              <polyline id="lineHealth" fill="none" stroke="#10B981" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="" />
+              <polyline id="lineCpu" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="" />
+              <polyline id="lineRam" fill="none" stroke="#38BDF8" stroke-width="2" stroke-dasharray="5 3" stroke-linecap="round" stroke-linejoin="round" points="" />
+            </svg>
+            <div class="flex justify-between text-[10px] text-slate-500 mt-1 px-1">
+              <span>-75 detik</span>
+              <span>Update Otomatis Realtime (SSE)</span>
+              <span>Sekarang</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Auto-Detected Server Region, Specs & Routes -->
+        <div class="glass-surface rounded-2xl p-5 xl:col-span-5 space-y-4">
+          <h3 class="font-bold text-sm text-white flex items-center gap-2">
+            <i data-lucide="globe" class="w-4 h-4 text-sky-400"></i> Region, Route &amp; Spek Server (Auto-Deteksi)
+          </h3>
+          <div class="space-y-2.5 text-xs">
+            <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800 space-y-1.5">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-amber-400">📍 Lokasi &amp; Region Host</p>
+              <div class="flex justify-between gap-2"><span class="text-slate-400">Region / Negara</span><span id="sysRegion" class="font-bold text-white text-right">--</span></div>
+              <div class="flex justify-between gap-2"><span class="text-slate-400">Provider / ISP</span><span id="sysIsp" class="font-semibold text-slate-200 text-right truncate max-w-[200px]">--</span></div>
+              <div class="flex justify-between gap-2"><span class="text-slate-400">Zona Waktu &amp; IP</span><span id="sysTzIp" class="font-mono text-[11px] text-sky-400 text-right">--</span></div>
+            </div>
+
+            <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800 space-y-1.5">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-emerald-400">🛣️ Route &amp; Koneksi Jaringan</p>
+              <div class="flex justify-between gap-2"><span class="text-slate-400">Discord Gateway</span><span id="sysGateway" class="font-semibold text-emerald-400 text-right">--</span></div>
+              <div class="flex justify-between gap-2"><span class="text-slate-400">Route Web Panel</span><span id="sysWebRoute" class="font-mono text-[11px] text-slate-200 text-right">--</span></div>
+              <div class="flex justify-between gap-2"><span class="text-slate-400">Lavalink Cluster</span><span id="sysLavaRoute" class="font-semibold text-amber-400 text-right">--</span></div>
+            </div>
+
+            <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800 space-y-1.5">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-purple-400">⚙️ Spesifikasi Hardware Asli</p>
+              <div class="flex justify-between gap-2"><span class="text-slate-400">Processor (CPU)</span><span id="sysCpuModel" class="font-semibold text-white text-right truncate max-w-[210px]">--</span></div>
+              <div class="flex justify-between gap-2"><span class="text-slate-400">RAM Host / Bot</span><span id="sysRamDetail" class="font-semibold text-sky-300 text-right">--</span></div>
+              <div class="flex justify-between gap-2"><span class="text-slate-400">OS &amp; Runtime</span><span id="sysOsRuntime" class="font-semibold text-slate-200 text-right">--</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
     </section>
 
     <!-- ==================== TAB 3: WELCOME & GOODBYE DESIGNER ==================== -->
@@ -488,19 +676,61 @@
             </label>
           </div>
 
+          <!-- Kustomisasi Teks, Font & Tata Letak Gambar Welcome -->
+          <div id="welCardStyleBox" class="p-3.5 rounded-xl bg-slate-900/70 border border-slate-800 space-y-3">
+            <p class="text-[11px] font-bold text-amber-400 uppercase tracking-wider flex items-center gap-1.5">
+              <i data-lucide="type" class="w-3.5 h-3.5"></i> Desain Teks, Font &amp; Tata Letak Gambar
+            </p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label class="text-[11px] text-slate-400 block mb-1">Tata Letak (Layout)</label>
+                <select id="welCardLayout" class="input-field text-xs py-1.5" onchange="renderWelcomePreview()">
+                  <option value="left">◀️ Kiri (Default)</option>
+                  <option value="center">🔼 Tengah (Center)</option>
+                  <option value="right">▶️ Kanan (Right)</option>
+                </select>
+              </div>
+              <div>
+                <label class="text-[11px] text-slate-400 block mb-1">Gaya Font Gambar</label>
+                <select id="welCardFont" class="input-field text-xs py-1.5" onchange="renderWelcomePreview()">
+                  <option value="sans">Sans-Serif (Default)</option>
+                  <option value="modern">Modern (Trebuchet)</option>
+                  <option value="display">Bold Display (Impact)</option>
+                  <option value="serif">Elegan (Georgia Serif)</option>
+                  <option value="mono">Monospace (Kode)</option>
+                </select>
+              </div>
+              <div>
+                <label class="text-[11px] text-slate-400 block mb-1">Teks Atas / Badge Gambar</label>
+                <input id="welCardHeadline" type="text" class="input-field text-xs py-1.5" placeholder="SELAMAT DATANG • {server}" oninput="renderWelcomePreview()" />
+              </div>
+              <div>
+                <label class="text-[11px] text-slate-400 block mb-1">Teks Bawah / Subline Gambar</label>
+                <input id="welCardSubline" type="text" class="input-field text-xs py-1.5" placeholder="Warga ke-#{memberCount} • {server}" oninput="renderWelcomePreview()" />
+              </div>
+              <div class="sm:col-span-2">
+                <div class="flex justify-between text-[11px] text-slate-400 mb-1">
+                  <span>Kegelapan Overlay Background</span>
+                  <span id="welOverlayVal" class="font-bold text-amber-400">78%</span>
+                </div>
+                <input id="welCardOverlay" type="range" min="25" max="95" value="78" class="w-full accent-amber-500 cursor-pointer" oninput="renderWelcomePreview()" />
+              </div>
+            </div>
+          </div>
+
           <!-- Visual Preview -->
           <div class="bg-[#313338] rounded-xl p-3.5 border border-slate-700/50">
             <div id="welPrevBox" class="bg-[#2B2D31] rounded-lg p-3 border-l-4 border-[#E67E22] space-y-2">
               <p id="welPrevTitle" class="font-bold text-white text-xs"></p>
               <p id="welPrevMsg" class="text-slate-300 text-[11px] whitespace-pre-wrap"></p>
               <div class="relative rounded-lg overflow-hidden mt-2">
-                <img id="welPrevImg" src="/assets/welcome-wander.jpg" class="w-full h-36 object-cover" />
-                <div id="welPrevCardOverlay" class="absolute inset-0 bg-slate-950/70 flex items-center gap-3 px-4">
-                  <div class="w-14 h-14 rounded-full bg-amber-500/20 border-2 border-amber-400 flex items-center justify-center text-amber-300 font-extrabold text-lg shrink-0">W</div>
-                  <div class="min-w-0">
-                    <span class="text-[9px] font-extrabold uppercase tracking-widest text-amber-400 block">SELAMAT DATANG • WANDER ROLEPLAY</span>
-                    <p class="text-white font-extrabold text-base truncate">WargaBaru</p>
-                    <p class="text-slate-300 text-[10px]">Warga ke-#125 • Wander Roleplay</p>
+                <img id="welPrevImg" src="/assets/welcome-wander.jpg" class="w-full h-40 object-cover" />
+                <div id="welPrevCardOverlay" class="absolute inset-0 flex items-center gap-3 px-4 transition-all">
+                  <div id="welPrevAvatarCircle" class="w-14 h-14 rounded-full bg-amber-500/20 border-2 border-amber-400 flex items-center justify-center text-amber-300 font-extrabold text-lg shrink-0">W</div>
+                  <div id="welPrevCardTextWrap" class="min-w-0 flex-1">
+                    <span id="welPrevCardHeadline" class="text-[9px] font-extrabold uppercase tracking-widest text-amber-400 block truncate">SELAMAT DATANG • WANDER ROLEPLAY</span>
+                    <p id="welPrevCardUser" class="text-white font-extrabold text-base truncate">WargaBaru</p>
+                    <p id="welPrevCardSub" class="text-slate-200 text-[10px] truncate">Warga ke-#125 • Wander Roleplay</p>
                   </div>
                 </div>
               </div>
@@ -569,19 +799,61 @@
             </label>
           </div>
 
+          <!-- Kustomisasi Teks, Font & Tata Letak Gambar Goodbye -->
+          <div id="gbCardStyleBox" class="p-3.5 rounded-xl bg-slate-900/70 border border-slate-800 space-y-3">
+            <p class="text-[11px] font-bold text-rose-400 uppercase tracking-wider flex items-center gap-1.5">
+              <i data-lucide="type" class="w-3.5 h-3.5"></i> Desain Teks, Font &amp; Tata Letak Gambar
+            </p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label class="text-[11px] text-slate-400 block mb-1">Tata Letak (Layout)</label>
+                <select id="gbCardLayout" class="input-field text-xs py-1.5" onchange="renderGoodbyePreview()">
+                  <option value="left">◀️ Kiri (Default)</option>
+                  <option value="center">🔼 Tengah (Center)</option>
+                  <option value="right">▶️ Kanan (Right)</option>
+                </select>
+              </div>
+              <div>
+                <label class="text-[11px] text-slate-400 block mb-1">Gaya Font Gambar</label>
+                <select id="gbCardFont" class="input-field text-xs py-1.5" onchange="renderGoodbyePreview()">
+                  <option value="sans">Sans-Serif (Default)</option>
+                  <option value="modern">Modern (Trebuchet)</option>
+                  <option value="display">Bold Display (Impact)</option>
+                  <option value="serif">Elegan (Georgia Serif)</option>
+                  <option value="mono">Monospace (Kode)</option>
+                </select>
+              </div>
+              <div>
+                <label class="text-[11px] text-slate-400 block mb-1">Teks Atas / Badge Gambar</label>
+                <input id="gbCardHeadline" type="text" class="input-field text-xs py-1.5" placeholder="SAMPAI JUMPA • {server}" oninput="renderGoodbyePreview()" />
+              </div>
+              <div>
+                <label class="text-[11px] text-slate-400 block mb-1">Teks Bawah / Subline Gambar</label>
+                <input id="gbCardSubline" type="text" class="input-field text-xs py-1.5" placeholder="Tersisa {memberCount} warga • {server}" oninput="renderGoodbyePreview()" />
+              </div>
+              <div class="sm:col-span-2">
+                <div class="flex justify-between text-[11px] text-slate-400 mb-1">
+                  <span>Kegelapan Overlay Background</span>
+                  <span id="gbOverlayVal" class="font-bold text-rose-400">78%</span>
+                </div>
+                <input id="gbCardOverlay" type="range" min="25" max="95" value="78" class="w-full accent-rose-500 cursor-pointer" oninput="renderGoodbyePreview()" />
+              </div>
+            </div>
+          </div>
+
           <!-- Visual Preview -->
           <div class="bg-[#313338] rounded-xl p-3.5 border border-slate-700/50">
             <div id="gbPrevBox" class="bg-[#2B2D31] rounded-lg p-3 border-l-4 border-[#E74C3C] space-y-2">
               <p id="gbPrevTitle" class="font-bold text-white text-xs"></p>
               <p id="gbPrevMsg" class="text-slate-300 text-[11px] whitespace-pre-wrap"></p>
               <div class="relative rounded-lg overflow-hidden mt-2">
-                <img id="gbPrevImg" src="/assets/goodbye-wander.jpg" class="w-full h-36 object-cover" />
-                <div id="gbPrevCardOverlay" class="absolute inset-0 bg-slate-950/75 flex items-center gap-3 px-4">
-                  <div class="w-14 h-14 rounded-full bg-rose-500/20 border-2 border-rose-400 flex items-center justify-center text-rose-300 font-extrabold text-lg shrink-0">W</div>
-                  <div class="min-w-0">
-                    <span class="text-[9px] font-extrabold uppercase tracking-widest text-rose-400 block">SAMPAI JUMPA • WANDER ROLEPLAY</span>
-                    <p class="text-white font-extrabold text-base truncate">WargaLama</p>
-                    <p class="text-slate-300 text-[10px]">Tersisa 124 warga • Wander Roleplay</p>
+                <img id="gbPrevImg" src="/assets/goodbye-wander.jpg" class="w-full h-40 object-cover" />
+                <div id="gbPrevCardOverlay" class="absolute inset-0 flex items-center gap-3 px-4 transition-all">
+                  <div id="gbPrevAvatarCircle" class="w-14 h-14 rounded-full bg-rose-500/20 border-2 border-rose-400 flex items-center justify-center text-rose-300 font-extrabold text-lg shrink-0">W</div>
+                  <div id="gbPrevCardTextWrap" class="min-w-0 flex-1">
+                    <span id="gbPrevCardHeadline" class="text-[9px] font-extrabold uppercase tracking-widest text-rose-400 block truncate">SAMPAI JUMPA • WANDER ROLEPLAY</span>
+                    <p id="gbPrevCardUser" class="text-white font-extrabold text-base truncate">WargaLama</p>
+                    <p id="gbPrevCardSub" class="text-slate-200 text-[10px] truncate">Tersisa 124 warga • Wander Roleplay</p>
                   </div>
                 </div>
               </div>
@@ -706,6 +978,100 @@
               <button onclick="saveFiveM()" class="flex-1 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold text-xs transition">Simpan FiveM</button>
               <button onclick="resetSettings('channels')" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-rose-500/20 text-rose-300 font-bold text-xs transition">Reset Channels</button>
               <button onclick="resetSettings('roles')" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-rose-500/20 text-rose-300 font-bold text-xs transition">Reset Roles</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- LIVE HEALTH CHART & AUTO-DETECTED SERVER REGION / SPECS / ROUTES -->
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+        <!-- Live Health & Telemetry Wave Chart -->
+        <div class="glass-surface rounded-2xl p-5 xl:col-span-7 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="font-bold text-sm text-white flex items-center gap-2">
+                <i data-lucide="activity" class="w-4 h-4 text-emerald-400"></i> Statistik Realtime Server Health
+              </h3>
+              <p class="text-[11px] text-slate-400 mt-0.5">Grafik naik-turun CPU, RAM, &amp; Health Score secara live setiap 2.5 detik.</p>
+            </div>
+            <div class="flex items-center gap-2 text-[11px] font-bold">
+              <span id="liveHealthBadge" class="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/25">Health: --%</span>
+              <span id="liveLoopBadge" class="px-2.5 py-1 rounded-full bg-sky-500/15 text-sky-400 border border-sky-500/25">Loop: -- ms</span>
+            </div>
+          </div>
+
+          <!-- Live Metric Pills -->
+          <div class="grid grid-cols-3 gap-2.5 text-xs">
+            <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800">
+              <span class="text-[10px] text-slate-400 flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-400"></span> Health Score</span>
+              <p id="chartHealthVal" class="text-lg font-extrabold text-emerald-400 mt-0.5">--%</p>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800">
+              <span class="text-[10px] text-slate-400 flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-amber-400"></span> CPU Load</span>
+              <p id="chartCpuVal" class="text-lg font-extrabold text-amber-400 mt-0.5">--%</p>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800">
+              <span class="text-[10px] text-slate-400 flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-sky-400"></span> Host RAM</span>
+              <p id="chartRamVal" class="text-lg font-extrabold text-sky-400 mt-0.5">--%</p>
+            </div>
+          </div>
+
+          <!-- Crisp SVG Oscillating Chart -->
+          <div class="rounded-2xl bg-slate-950/75 border border-slate-800/80 p-3 relative overflow-hidden">
+            <svg id="healthChartSvg" viewBox="0 0 600 170" class="w-full h-44 overflow-visible" preserveAspectRatio="none">
+              <defs>
+                <linearGradient id="gradHealth" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#10B981" stop-opacity="0.32" />
+                  <stop offset="100%" stop-color="#10B981" stop-opacity="0" />
+                </linearGradient>
+                <linearGradient id="gradCpu" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.24" />
+                  <stop offset="100%" stop-color="#F59E0B" stop-opacity="0" />
+                </linearGradient>
+              </defs>
+              <!-- Grid lines -->
+              <line x1="0" y1="34" x2="600" y2="34" stroke="rgba(148,163,184,0.1)" stroke-dasharray="4 4" />
+              <line x1="0" y1="85" x2="600" y2="85" stroke="rgba(148,163,184,0.1)" stroke-dasharray="4 4" />
+              <line x1="0" y1="136" x2="600" y2="136" stroke="rgba(148,163,184,0.1)" stroke-dasharray="4 4" />
+              <polygon id="areaHealth" fill="url(#gradHealth)" points="0,170 600,170" />
+              <polygon id="areaCpu" fill="url(#gradCpu)" points="0,170 600,170" />
+              <polyline id="lineHealth" fill="none" stroke="#10B981" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="" />
+              <polyline id="lineCpu" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="" />
+              <polyline id="lineRam" fill="none" stroke="#38BDF8" stroke-width="2" stroke-dasharray="5 3" stroke-linecap="round" stroke-linejoin="round" points="" />
+            </svg>
+            <div class="flex justify-between text-[10px] text-slate-500 mt-1 px-1">
+              <span>-75 detik</span>
+              <span>Update Otomatis Realtime (SSE)</span>
+              <span>Sekarang</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Auto-Detected Server Region, Specs & Routes -->
+        <div class="glass-surface rounded-2xl p-5 xl:col-span-5 space-y-4">
+          <h3 class="font-bold text-sm text-white flex items-center gap-2">
+            <i data-lucide="globe" class="w-4 h-4 text-sky-400"></i> Region, Route &amp; Spek Server (Auto-Deteksi)
+          </h3>
+          <div class="space-y-2.5 text-xs">
+            <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800 space-y-1.5">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-amber-400">📍 Lokasi &amp; Region Host</p>
+              <div class="flex justify-between gap-2"><span class="text-slate-400">Region / Negara</span><span id="sysRegion" class="font-bold text-white text-right">--</span></div>
+              <div class="flex justify-between gap-2"><span class="text-slate-400">Provider / ISP</span><span id="sysIsp" class="font-semibold text-slate-200 text-right truncate max-w-[200px]">--</span></div>
+              <div class="flex justify-between gap-2"><span class="text-slate-400">Zona Waktu &amp; IP</span><span id="sysTzIp" class="font-mono text-[11px] text-sky-400 text-right">--</span></div>
+            </div>
+
+            <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800 space-y-1.5">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-emerald-400">🛣️ Route &amp; Koneksi Jaringan</p>
+              <div class="flex justify-between gap-2"><span class="text-slate-400">Discord Gateway</span><span id="sysGateway" class="font-semibold text-emerald-400 text-right">--</span></div>
+              <div class="flex justify-between gap-2"><span class="text-slate-400">Route Web Panel</span><span id="sysWebRoute" class="font-mono text-[11px] text-slate-200 text-right">--</span></div>
+              <div class="flex justify-between gap-2"><span class="text-slate-400">Lavalink Cluster</span><span id="sysLavaRoute" class="font-semibold text-amber-400 text-right">--</span></div>
+            </div>
+
+            <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800 space-y-1.5">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-purple-400">⚙️ Spesifikasi Hardware Asli</p>
+              <div class="flex justify-between gap-2"><span class="text-slate-400">Processor (CPU)</span><span id="sysCpuModel" class="font-semibold text-white text-right truncate max-w-[210px]">--</span></div>
+              <div class="flex justify-between gap-2"><span class="text-slate-400">RAM Host / Bot</span><span id="sysRamDetail" class="font-semibold text-sky-300 text-right">--</span></div>
+              <div class="flex justify-between gap-2"><span class="text-slate-400">OS &amp; Runtime</span><span id="sysOsRuntime" class="font-semibold text-slate-200 text-right">--</span></div>
             </div>
           </div>
         </div>
@@ -1033,6 +1399,14 @@
         const connectedNodes = (data.music.nodes || []).filter(n => n.connected).length;
         document.getElementById('botLavalink').textContent = `${connectedNodes} / ${data.music.nodes.length}`;
 
+        if (data.system) {
+          renderSystemSpecs(data.system);
+          if (Array.isArray(data.system.history) && data.system.history.length > 0) {
+            telemetryBuffer = data.system.history.slice(-30);
+            renderTelemetryChart();
+          }
+        }
+
         // KPI Stats
         document.getElementById('statMembers').textContent = data.guild.memberCount.toLocaleString('id-ID');
         document.getElementById('statGuildName').textContent = data.guild.name;
@@ -1063,6 +1437,12 @@
         document.getElementById('welImage').value = s.welcome_image_url || '';
         document.getElementById('welColor').value = s.welcome_color || '#E67E22';
         document.getElementById('welCardEnabled').checked = s.welcome_card_enabled !== false;
+        const wc = s.welcome_card_config || {};
+        document.getElementById('welCardLayout').value = wc.layout || 'left';
+        document.getElementById('welCardFont').value = wc.font || 'sans';
+        document.getElementById('welCardHeadline').value = wc.headline || '';
+        document.getElementById('welCardSubline').value = wc.subline || '';
+        document.getElementById('welCardOverlay').value = Math.round((wc.overlayOpacity ?? 0.78) * 100);
         renderWelcomePreview();
 
         document.getElementById('gbEnabled').checked = s.goodbye_enabled;
@@ -1072,6 +1452,12 @@
         document.getElementById('gbImage').value = s.goodbye_image_url || '';
         document.getElementById('gbColor').value = s.goodbye_color || '#E74C3C';
         document.getElementById('gbCardEnabled').checked = s.goodbye_card_enabled !== false;
+        const gc = s.goodbye_card_config || {};
+        document.getElementById('gbCardLayout').value = gc.layout || 'left';
+        document.getElementById('gbCardFont').value = gc.font || 'sans';
+        document.getElementById('gbCardHeadline').value = gc.headline || '';
+        document.getElementById('gbCardSubline').value = gc.subline || '';
+        document.getElementById('gbCardOverlay').value = Math.round((gc.overlayOpacity ?? 0.78) * 100);
         renderGoodbyePreview();
 
         // Setup
@@ -1214,6 +1600,73 @@
       }
     }
 
+    const CARD_FONTS = {
+      sans: 'Arial, Helvetica, sans-serif',
+      modern: '"Trebuchet MS", Tahoma, sans-serif',
+      display: 'Impact, "Arial Black", sans-serif',
+      serif: 'Georgia, "Times New Roman", serif',
+      mono: '"Courier New", Consolas, monospace'
+    };
+
+    function applyCardPreviewStyle(prefix, defaultHeadline, defaultSubline, defaultColor, sampleUser, sampleCount) {
+      const cardOn = document.getElementById(prefix + 'CardEnabled').checked;
+      document.getElementById(prefix + 'CardStyleBox').classList.toggle('opacity-50', !cardOn);
+      const overlay = document.getElementById(prefix + 'PrevCardOverlay');
+      overlay.classList.toggle('hidden', !cardOn);
+      if (!cardOn) return;
+
+      const layout = document.getElementById(prefix + 'CardLayout').value || 'left';
+      const fontKey = document.getElementById(prefix + 'CardFont').value || 'sans';
+      const color = document.getElementById(prefix + 'Color').value || defaultColor;
+      const pct = parseInt(document.getElementById(prefix + 'CardOverlay').value || '78', 10);
+      document.getElementById(prefix + 'OverlayVal').textContent = pct + '%';
+
+      overlay.style.backgroundColor = `rgba(7, 11, 20, ${(pct / 100).toFixed(2)})`;
+      overlay.style.fontFamily = CARD_FONTS[fontKey] || CARD_FONTS.sans;
+
+      const avatarEl = document.getElementById(prefix + 'PrevAvatarCircle');
+      avatarEl.style.borderColor = color;
+      avatarEl.style.color = color;
+
+      const textWrap = document.getElementById(prefix + 'PrevCardTextWrap');
+      overlay.className = 'absolute inset-0 flex gap-3 px-4 transition-all ';
+      if (layout === 'center') {
+        overlay.className += 'flex-col items-center justify-center text-center py-2';
+        avatarEl.className = 'w-11 h-11 rounded-full bg-slate-900/60 border-2 flex items-center justify-center font-extrabold text-sm shrink-0';
+        textWrap.className = 'min-w-0 w-full text-center';
+      } else if (layout === 'right') {
+        overlay.className += 'flex-row-reverse items-center justify-between text-right';
+        avatarEl.className = 'w-14 h-14 rounded-full bg-slate-900/60 border-2 flex items-center justify-center font-extrabold text-lg shrink-0';
+        textWrap.className = 'min-w-0 flex-1 text-right';
+      } else {
+        overlay.className += 'flex-row items-center justify-start text-left';
+        avatarEl.className = 'w-14 h-14 rounded-full bg-slate-900/60 border-2 flex items-center justify-center font-extrabold text-lg shrink-0';
+        textWrap.className = 'min-w-0 flex-1 text-left';
+      }
+
+      const rawHead = document.getElementById(prefix + 'CardHeadline').value.trim() || defaultHeadline;
+      const rawSub = document.getElementById(prefix + 'CardSubline').value.trim() || defaultSubline;
+      const hlEl = document.getElementById(prefix + 'PrevCardHeadline');
+      hlEl.style.color = color;
+      hlEl.textContent = rawHead
+        .replace(/{user}/g, sampleUser).replace(/{username}/g, sampleUser)
+        .replace(/{server}/g, 'WANDER ROLEPLAY').replace(/{memberCount}/g, sampleCount);
+      document.getElementById(prefix + 'PrevCardUser').textContent = sampleUser;
+      document.getElementById(prefix + 'PrevCardSub').textContent = rawSub
+        .replace(/{user}/g, sampleUser).replace(/{username}/g, sampleUser)
+        .replace(/{server}/g, 'Wander Roleplay').replace(/{memberCount}/g, sampleCount);
+    }
+
+    function getCardConfigFromForm(prefix) {
+      return {
+        layout: document.getElementById(prefix + 'CardLayout').value,
+        font: document.getElementById(prefix + 'CardFont').value,
+        headline: document.getElementById(prefix + 'CardHeadline').value.trim(),
+        subline: document.getElementById(prefix + 'CardSubline').value.trim(),
+        overlayOpacity: (parseInt(document.getElementById(prefix + 'CardOverlay').value || '78', 10)) / 100
+      };
+    }
+
     function renderWelcomePreview() {
       document.getElementById('welPrevBox').style.borderLeftColor = document.getElementById('welColor').value || '#E67E22';
       document.getElementById('welPrevTitle').textContent = document.getElementById('welTitle').value || 'SELAMAT DATANG DI WANDER ROLEPLAY';
@@ -1225,8 +1678,7 @@
       const img = document.getElementById('welImage').value.trim();
       const prevImg = document.getElementById('welPrevImg');
       if (img) { prevImg.src = img; prevImg.classList.remove('hidden'); } else { prevImg.classList.add('hidden'); }
-      const cardOn = document.getElementById('welCardEnabled').checked;
-      document.getElementById('welPrevCardOverlay').classList.toggle('hidden', !cardOn);
+      applyCardPreviewStyle('wel', 'SELAMAT DATANG • {server}', 'Warga ke-#{memberCount} • {server}', '#E67E22', 'WargaBaru', '125');
     }
 
     function renderGoodbyePreview() {
@@ -1240,8 +1692,7 @@
       const img = document.getElementById('gbImage').value.trim();
       const prevImg = document.getElementById('gbPrevImg');
       if (img) { prevImg.src = img; prevImg.classList.remove('hidden'); } else { prevImg.classList.add('hidden'); }
-      const cardOn = document.getElementById('gbCardEnabled').checked;
-      document.getElementById('gbPrevCardOverlay').classList.toggle('hidden', !cardOn);
+      applyCardPreviewStyle('gb', 'SAMPAI JUMPA • {server}', 'Tersisa {memberCount} warga • {server}', '#E74C3C', 'WargaLama', '124');
     }
 
     async function saveWelcomeGoodbye(type) {
@@ -1255,7 +1706,8 @@
           welcome_message: document.getElementById('welMessage').value,
           welcome_image_url: document.getElementById('welImage').value,
           welcome_color: document.getElementById('welColor').value,
-          welcome_card_enabled: document.getElementById('welCardEnabled').checked
+          welcome_card_enabled: document.getElementById('welCardEnabled').checked,
+          welcome_card_config: getCardConfigFromForm('wel')
         } : {
           guildId: currentGuildId,
           goodbye_enabled: document.getElementById('gbEnabled').checked,
@@ -1264,7 +1716,8 @@
           goodbye_message: document.getElementById('gbMessage').value,
           goodbye_image_url: document.getElementById('gbImage').value,
           goodbye_color: document.getElementById('gbColor').value,
-          goodbye_card_enabled: document.getElementById('gbCardEnabled').checked
+          goodbye_card_enabled: document.getElementById('gbCardEnabled').checked,
+          goodbye_card_config: getCardConfigFromForm('gb')
         };
         const res = await api('/api/dashboard/settings', { method: 'POST', body: JSON.stringify(payload) });
         showToast(res.message);
@@ -1279,14 +1732,16 @@
           message: document.getElementById('welMessage').value,
           imageUrl: document.getElementById('welImage').value,
           color: document.getElementById('welColor').value,
-          cardEnabled: document.getElementById('welCardEnabled').checked
+          cardEnabled: document.getElementById('welCardEnabled').checked,
+          cardConfig: getCardConfigFromForm('wel')
         } : {
           channelId: document.getElementById('gbChannel').value,
           title: document.getElementById('gbTitle').value,
           message: document.getElementById('gbMessage').value,
           imageUrl: document.getElementById('gbImage').value,
           color: document.getElementById('gbColor').value,
-          cardEnabled: document.getElementById('gbCardEnabled').checked
+          cardEnabled: document.getElementById('gbCardEnabled').checked,
+          cardConfig: getCardConfigFromForm('gb')
         };
         const res = await api(`/api/dashboard/${type}/test`, { method: 'POST', body: JSON.stringify(payload) });
         showToast(res.message);
@@ -1702,6 +2157,13 @@
           if (!payload || payload.topic === 'connected') return;
           if (payload.guildId && currentGuildId && payload.guildId !== currentGuildId) return;
 
+          if (payload.topic === 'telemetry' && payload.point) {
+            telemetryBuffer.push(payload.point);
+            if (telemetryBuffer.length > 30) telemetryBuffer.shift();
+            renderTelemetryChart();
+            return;
+          }
+
           if (payload.topic === 'ticket_message') {
             if (currentModalTicketId && payload.targetId === currentModalTicketId) {
               openTranscriptModal(currentModalTicketId, true);
@@ -1736,6 +2198,59 @@
       const isEditingForm = ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName || '');
       if (!isEditingForm) refreshAll(false);
     }, 15000);
+
+    let telemetryBuffer = [];
+
+    function renderSystemSpecs(sys) {
+      if (!sys) return;
+      const r = sys.region || {};
+      const loc = [r.city, r.regionName, r.country].filter(v => v && v !== '-').join(', ');
+      document.getElementById('sysRegion').textContent = loc ? `${loc} (${r.countryCode || ''})` : (r.country || 'Local Network');
+      document.getElementById('sysIsp').textContent = r.isp || r.org || 'Local / Private ISP';
+      document.getElementById('sysTzIp').textContent = `${r.timezone || 'UTC'} • ${r.publicIpMasked || '-'}`;
+
+      const rt = sys.routes || {};
+      document.getElementById('sysGateway').textContent = `${rt.discordStatus || 'Connected'}`;
+      document.getElementById('sysWebRoute').textContent = `${rt.localIp || '127.0.0.1'}:${rt.webPort || 3000}`;
+      document.getElementById('sysLavaRoute').textContent = `${rt.lavalinkActiveNodes || 0} / ${rt.lavalinkTotalNodes || 0} Nodes Online`;
+
+      document.getElementById('sysCpuModel').textContent = `${sys.cpuModel} (${sys.cpuCores} Cores)`;
+      document.getElementById('sysRamDetail').textContent = `${sys.usedRamMb} / ${sys.totalRamMb} MB (Bot: ${sys.processRamMb} MB)`;
+      document.getElementById('sysOsRuntime').textContent = `${sys.osName} (${sys.arch}) • ${sys.runtime}`;
+    }
+
+    function buildSvgPoints(values, width = 600, height = 170) {
+      if (!values.length) return '';
+      const maxIdx = Math.max(1, values.length - 1);
+      return values.map((val, idx) => {
+        const x = (idx / maxIdx) * width;
+        const clamped = Math.max(0, Math.min(100, val));
+        const y = height - (clamped / 100) * (height - 12) - 6;
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      }).join(' ');
+    }
+
+    function renderTelemetryChart() {
+      if (!telemetryBuffer.length) return;
+      const latest = telemetryBuffer[telemetryBuffer.length - 1];
+      document.getElementById('chartHealthVal').textContent = `${latest.healthScore}%`;
+      document.getElementById('chartCpuVal').textContent = `${latest.cpuPct}%`;
+      document.getElementById('chartRamVal').textContent = `${latest.ramPct}%`;
+      document.getElementById('liveHealthBadge').textContent = `Health: ${latest.healthScore}%`;
+      document.getElementById('liveLoopBadge').textContent = `Loop: ${latest.eventLoopMs} ms`;
+      document.getElementById('botPing').textContent = `${latest.pingMs} ms`;
+      document.getElementById('botRam').textContent = `${latest.processRamMb} MB`;
+
+      const ptsHealth = buildSvgPoints(telemetryBuffer.map(p => p.healthScore));
+      const ptsCpu = buildSvgPoints(telemetryBuffer.map(p => p.cpuPct));
+      const ptsRam = buildSvgPoints(telemetryBuffer.map(p => p.ramPct));
+
+      document.getElementById('lineHealth').setAttribute('points', ptsHealth);
+      document.getElementById('areaHealth').setAttribute('points', `0,170 ${ptsHealth} 600,170`);
+      document.getElementById('lineCpu').setAttribute('points', ptsCpu);
+      document.getElementById('areaCpu').setAttribute('points', `0,170 ${ptsCpu} 600,170`);
+      document.getElementById('lineRam').setAttribute('points', ptsRam);
+    }
 
     initDashboard().then(() => connectRealtimeStream());
   </script>

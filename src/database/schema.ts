@@ -51,10 +51,12 @@ export function initDatabase(): void {
   try { db.exec('ALTER TABLE guild_settings ADD COLUMN welcome_image_url TEXT;'); } catch {}
   try { db.exec('ALTER TABLE guild_settings ADD COLUMN welcome_color TEXT;'); } catch {}
   try { db.exec('ALTER TABLE guild_settings ADD COLUMN welcome_card_enabled INTEGER DEFAULT 1;'); } catch {}
+  try { db.exec('ALTER TABLE guild_settings ADD COLUMN welcome_card_config TEXT;'); } catch {}
   try { db.exec('ALTER TABLE guild_settings ADD COLUMN goodbye_title TEXT;'); } catch {}
   try { db.exec('ALTER TABLE guild_settings ADD COLUMN goodbye_image_url TEXT;'); } catch {}
   try { db.exec('ALTER TABLE guild_settings ADD COLUMN goodbye_color TEXT;'); } catch {}
   try { db.exec('ALTER TABLE guild_settings ADD COLUMN goodbye_card_enabled INTEGER DEFAULT 1;'); } catch {}
+  try { db.exec('ALTER TABLE guild_settings ADD COLUMN goodbye_card_config TEXT;'); } catch {}
 
   // 2. Tickets
   db.exec(`

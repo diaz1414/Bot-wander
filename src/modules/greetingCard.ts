@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { AttachmentBuilder, type EmbedBuilder, type Guild, type GuildMember } from 'discord.js';
+import type { GreetingCardStyleConfig } from '../types/index.js';
 import { config } from '../config.js';
 import { getGuildSettings } from '../database/schema.js';
 import { createBaseEmbed, parsePlaceholders } from '../utils/embeds.js';
@@ -72,6 +73,23 @@ async function fetchCircularAvatarPng(
   return sharp(fallbackSvg).png().toBuffer();
 }
 
+const FONT_MAP: Record<string, string> = {
+  sans: 'Arial, Helvetica, sans-serif',
+  modern: 'Trebuchet MS, Tahoma, sans-serif',
+  display: 'Impact, Arial Black, sans-serif',
+  serif: 'Georgia, Times New Roman, serif',
+  mono: 'Courier New, Consolas, monospace'
+};
+
+function resolveCardPlaceholders(tpl: string, opts: GreetingCardOptions): string {
+  return String(tpl || '')
+    .replace(/{username}/g, opts.username || 'Warga')
+    .replace(/{user}/g, opts.username || 'Warga')
+    .replace(/{tag}/g, opts.tag || '@warga')
+    .replace(/{server}/g, opts.serverName || 'Wander Roleplay')
+    .replace(/{memberCount}/g, String(opts.memberCount || 0));
+}
+
 export interface GreetingCardOptions {
   type: 'welcome' | 'goodbye';
   username: string;
@@ -81,10 +99,11 @@ export interface GreetingCardOptions {
   avatarUrl?: string | null;
   accentColor?: string | null;
   backgroundPathOrUrl?: string | null;
+  cardConfig?: GreetingCardStyleConfig | null;
 }
 
 /**
- * Render kartu PNG 880x280 bergaya Wander Roleplay dengan foto profil & nama user
+ * Render kartu PNG 880x280 bergaya Wander Roleplay dengan foto profil, font, tata letak, dan teks yang bisa dikustomisasi
  */
 export async function renderGreetingCardBuffer(opts: GreetingCardOptions): Promise<Buffer | null> {
   const sharp = await getSharp();
@@ -94,18 +113,31 @@ export async function renderGreetingCardBuffer(opts: GreetingCardOptions): Promi
   const height = 280;
   const isWelcome = opts.type === 'welcome';
   const color = sanitizeHexColor(opts.accentColor, isWelcome ? '#E67E22' : '#E74C3C');
+  const style = opts.cardConfig || {};
+  const layout = style.layout === 'center' || style.layout === 'right' ? style.layout : 'left';
+  const fontFamily = FONT_MAP[style.font || 'sans'] || FONT_MAP.sans;
+  const overlayAlpha = Math.min(0.95, Math.max(0.25, Number(style.overlayOpacity ?? 0.78)));
 
-  const headline = isWelcome ? 'SELAMAT DATANG' : 'SAMPAI JUMPA';
-  const subline = isWelcome
+  const defaultHeadline = isWelcome
+    ? `SELAMAT DATANG • ${opts.serverName.toUpperCase()}`
+    : `SAMPAI JUMPA • ${opts.serverName.toUpperCase()}`;
+  const defaultSubline = isWelcome
     ? `Warga ke-#${opts.memberCount} • ${opts.serverName}`
     : `Tersisa ${opts.memberCount} warga • ${opts.serverName}`;
 
+  const headlineText = style.headline?.trim()
+    ? resolveCardPlaceholders(style.headline.trim(), opts)
+    : defaultHeadline;
+  const sublineText = style.subline?.trim()
+    ? resolveCardPlaceholders(style.subline.trim(), opts)
+    : defaultSubline;
+
   const safeUser = escapeXml(truncateText(opts.username || 'Warga', 22));
   const safeTag = escapeXml(truncateText(opts.tag || '@warga', 30));
-  const safeSub = escapeXml(truncateText(subline, 54));
-  const safeServer = escapeXml(truncateText(opts.serverName.toUpperCase(), 26));
+  const safeHeadline = escapeXml(truncateText(headlineText, 46));
+  const safeSub = escapeXml(truncateText(sublineText, 54));
 
-  // Siapkan background image jika ada (local /assets/ atau default banner Wander RP)
+  // Siapkan background image jika ada (local /assets/ atau URL eksternal)
   let bgBuffer: Buffer | null = null;
   try {
     const bgSource =
@@ -131,16 +163,63 @@ export async function renderGreetingCardBuffer(opts: GreetingCardOptions): Promi
     bgBuffer = null;
   }
 
-  // Overlay SVG (gelap transparan jika pakai foto background, atau solid gradient jika tanpa foto)
+  const stop1 = bgBuffer ? Math.min(0.96, overlayAlpha + 0.08).toFixed(2) : '1';
+  const stop2 = bgBuffer ? overlayAlpha.toFixed(2) : '1';
+  const stop3 = bgBuffer ? Math.max(0.2, overlayAlpha - 0.06).toFixed(2) : '1';
+
+  let avatarSize = 152;
+  let avatarLeft = 72;
+  let avatarTop = 64;
+  let contentSvg = '';
+
+  if (layout === 'center') {
+    avatarSize = 104;
+    avatarLeft = 388;
+    avatarTop = 22;
+    contentSvg = `
+      <circle cx="440" cy="74" r="56" fill="none" stroke="${color}" stroke-width="4" stroke-opacity="0.95"/>
+      <rect x="230" y="140" width="420" height="26" rx="13" fill="${color}" fill-opacity="0.20" stroke="${color}" stroke-opacity="0.45"/>
+      <text x="440" y="158" font-size="13" font-weight="800" letter-spacing="2" font-family="${fontFamily}" fill="${color}" text-anchor="middle">${safeHeadline}</text>
+      <text x="440" y="202" font-size="36" font-weight="900" font-family="${fontFamily}" fill="#ffffff" text-anchor="middle">${safeUser}</text>
+      <rect x="190" y="220" width="500" height="32" rx="16" fill="#0f172a" fill-opacity="0.82" stroke="${color}" stroke-opacity="0.35"/>
+      <text x="440" y="241" font-size="16" font-weight="700" font-family="${fontFamily}" fill="#f8fafc" text-anchor="middle">${safeSub}</text>
+    `;
+  } else if (layout === 'right') {
+    avatarSize = 152;
+    avatarLeft = 656;
+    avatarTop = 64;
+    contentSvg = `
+      <circle cx="732" cy="140" r="83" fill="none" stroke="${color}" stroke-width="5" stroke-opacity="0.95"/>
+      <rect x="214" y="50" width="400" height="32" rx="16" fill="${color}" fill-opacity="0.18" stroke="${color}" stroke-opacity="0.45"/>
+      <text x="596" y="71" font-size="15" font-weight="800" letter-spacing="2" font-family="${fontFamily}" fill="${color}" text-anchor="end">${safeHeadline}</text>
+      <text x="614" y="142" font-size="42" font-weight="900" font-family="${fontFamily}" fill="#ffffff" text-anchor="end">${safeUser}</text>
+      <text x="614" y="178" font-size="20" font-weight="600" font-family="${fontFamily}" fill="#cbd5e1" text-anchor="end">${safeTag}</text>
+      <rect x="64" y="200" width="550" height="38" rx="19" fill="#0f172a" fill-opacity="0.82" stroke="${color}" stroke-opacity="0.35"/>
+      <text x="592" y="225" font-size="18" font-weight="700" font-family="${fontFamily}" fill="#f8fafc" text-anchor="end">${safeSub}</text>
+    `;
+  } else {
+    // Default 'left'
+    contentSvg = `
+      <circle cx="148" cy="140" r="83" fill="none" stroke="${color}" stroke-width="5" stroke-opacity="0.95"/>
+      <rect x="266" y="50" width="420" height="32" rx="16" fill="${color}" fill-opacity="0.18" stroke="${color}" stroke-opacity="0.45"/>
+      <text x="284" y="71" font-size="15" font-weight="800" letter-spacing="2" font-family="${fontFamily}" fill="${color}">${safeHeadline}</text>
+      <text x="266" y="142" font-size="44" font-weight="900" font-family="${fontFamily}" fill="#ffffff">${safeUser}</text>
+      <text x="266" y="178" font-size="20" font-weight="600" font-family="${fontFamily}" fill="#cbd5e1">${safeTag}</text>
+      <rect x="266" y="200" width="550" height="38" rx="19" fill="#0f172a" fill-opacity="0.82" stroke="${color}" stroke-opacity="0.35"/>
+      <text x="288" y="225" font-size="18" font-weight="700" font-family="${fontFamily}" fill="#f8fafc">${safeSub}</text>
+    `;
+  }
+
+  const glowCx = layout === 'center' ? '50%' : layout === 'right' ? '83%' : '17%';
   const overlaySvg = Buffer.from(`
     <svg width="${width}" height="${height}" xmlns="http://www.w3.org/2000/svg">
       <defs>
         <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="0.8">
-          <stop offset="0%" stop-color="#070b14" stop-opacity="${bgBuffer ? '0.88' : '1'}"/>
-          <stop offset="55%" stop-color="#0f172a" stop-opacity="${bgBuffer ? '0.78' : '1'}"/>
-          <stop offset="100%" stop-color="#070b14" stop-opacity="${bgBuffer ? '0.72' : '1'}"/>
+          <stop offset="0%" stop-color="#070b14" stop-opacity="${stop1}"/>
+          <stop offset="55%" stop-color="#0f172a" stop-opacity="${stop2}"/>
+          <stop offset="100%" stop-color="#070b14" stop-opacity="${stop3}"/>
         </linearGradient>
-        <radialGradient id="accentGlow" cx="17%" cy="50%" r="50%">
+        <radialGradient id="accentGlow" cx="${glowCx}" cy="50%" r="50%">
           <stop offset="0%" stop-color="${color}" stop-opacity="0.35"/>
           <stop offset="100%" stop-color="${color}" stop-opacity="0"/>
         </radialGradient>
@@ -148,38 +227,24 @@ export async function renderGreetingCardBuffer(opts: GreetingCardOptions): Promi
       <rect width="${width}" height="${height}" rx="26" fill="url(#bgGrad)"/>
       <rect width="${width}" height="${height}" rx="26" fill="url(#accentGlow)"/>
       <rect x="10" y="10" width="${width - 20}" height="${height - 20}" rx="20" fill="none" stroke="${color}" stroke-opacity="0.55" stroke-width="2.5"/>
-
-      <!-- Ring Avatar -->
-      <circle cx="148" cy="140" r="83" fill="none" stroke="${color}" stroke-width="5" stroke-opacity="0.95"/>
-
-      <!-- Badge Header -->
-      <rect x="266" y="50" width="380" height="32" rx="16" fill="${color}" fill-opacity="0.18" stroke="${color}" stroke-opacity="0.45"/>
-      <text x="284" y="71" font-size="15" font-weight="800" letter-spacing="2.5" font-family="Arial, Helvetica, sans-serif" fill="${color}">${headline} • ${safeServer}</text>
-
-      <!-- Nama User & Tag -->
-      <text x="266" y="142" font-size="44" font-weight="900" font-family="Arial, Helvetica, sans-serif" fill="#ffffff">${safeUser}</text>
-      <text x="266" y="178" font-size="20" font-weight="600" font-family="Arial, Helvetica, sans-serif" fill="#cbd5e1">${safeTag}</text>
-
-      <!-- Pill Member Count -->
-      <rect x="266" y="200" width="550" height="38" rx="19" fill="#0f172a" fill-opacity="0.82" stroke="${color}" stroke-opacity="0.35"/>
-      <text x="288" y="225" font-size="18" font-weight="700" font-family="Arial, Helvetica, sans-serif" fill="#f8fafc">${safeSub}</text>
+      ${contentSvg}
     </svg>
   `);
 
-  const avatarPng = await fetchCircularAvatarPng(sharp, opts.avatarUrl, 152, color);
+  const avatarPng = await fetchCircularAvatarPng(sharp, opts.avatarUrl, avatarSize, color);
 
   if (bgBuffer) {
     return await sharp(bgBuffer)
       .composite([
         { input: overlaySvg, left: 0, top: 0 },
-        { input: avatarPng, left: 72, top: 64 }
+        { input: avatarPng, left: avatarLeft, top: avatarTop }
       ])
       .png()
       .toBuffer();
   }
 
   return await sharp(overlaySvg)
-    .composite([{ input: avatarPng, left: 72, top: 64 }])
+    .composite([{ input: avatarPng, left: avatarLeft, top: avatarTop }])
     .png()
     .toBuffer();
 }
@@ -194,6 +259,7 @@ export async function buildGreetingPayload(
     imageUrl?: string | null;
     color?: string | null;
     cardEnabled?: boolean;
+    cardConfig?: GreetingCardStyleConfig | null;
   }
 ): Promise<{ embed: EmbedBuilder; files: AttachmentBuilder[] }> {
   const settings = getGuildSettings(guild.id);
@@ -240,6 +306,14 @@ export async function buildGreetingPayload(
 
   const cardFilename = isWelcome ? 'welcome-card.png' : 'goodbye-card.png';
 
+  let cardConfig: GreetingCardStyleConfig | null = overrides?.cardConfig ?? null;
+  if (!cardConfig) {
+    const rawCfg = isWelcome ? settings?.welcome_card_config : settings?.goodbye_card_config;
+    if (rawCfg) {
+      try { cardConfig = JSON.parse(rawCfg); } catch {}
+    }
+  }
+
   if (cardEnabled) {
     const cardBuf = await renderGreetingCardBuffer({
       type,
@@ -249,7 +323,8 @@ export async function buildGreetingPayload(
       memberCount: guild.memberCount || 0,
       avatarUrl: member.user?.displayAvatarURL({ extension: 'png', size: 256 }),
       accentColor: colorHex,
-      backgroundPathOrUrl: imageUrl
+      backgroundPathOrUrl: imageUrl,
+      cardConfig
     });
 
     if (cardBuf) {

@@ -44,6 +44,7 @@ import {
 import { finalizeGiveaway } from '../modules/giveawayManager.js';
 import { buildGreetingPayload } from '../modules/greetingCard.js';
 import { emitRealtime, realtimeHub, type RealtimeEventPayload } from '../modules/realtime.js';
+import { getSystemSpecsSnapshot, startSystemMonitor } from '../modules/systemMonitor.js';
 import { generateTranscript, handleTicketClose } from '../modules/ticketManager.js';
 import { createBaseEmbed, createErrorEmbed, createSuccessEmbed } from '../utils/embeds.js';
 
@@ -267,6 +268,7 @@ function resolveGuild(client: WanderBotClient, manageableGuilds: Guild[], guildI
 export function startWebServer(client: WanderBotClient): http.Server {
   const publicDir = path.resolve(process.cwd(), 'public');
   const port = config.env.webPort || 3000;
+  startSystemMonitor(client);
 
   const server = http.createServer(async (req, res) => {
     try {
@@ -497,6 +499,7 @@ export function startWebServer(client: WanderBotClient): http.Server {
               guildsCount: client.guilds.cache.size,
               totalMembers: client.guilds.cache.reduce((acc, g) => acc + g.memberCount, 0)
             },
+            system: getSystemSpecsSnapshot(client),
             guild: {
               id: guild.id,
               name: guild.name,
@@ -564,13 +567,19 @@ export function startWebServer(client: WanderBotClient): http.Server {
               welcome_image_url: settings?.welcome_image_url ?? config.welcome.bannerUrl ?? '/assets/welcome-wander.jpg',
               welcome_color: settings?.welcome_color ?? config.colors.primary,
               welcome_card_enabled: settings ? (settings.welcome_card_enabled ?? 1) === 1 : true,
+              welcome_card_config: (() => {
+                try { return settings?.welcome_card_config ? JSON.parse(settings.welcome_card_config) : {}; } catch { return {}; }
+              })(),
               goodbye_enabled: settings ? (settings.goodbye_enabled ?? 1) === 1 : config.goodbye.enabled,
               goodbye_channel_id: settings?.goodbye_channel_id ?? config.channels.goodbyeChannelId ?? '',
               goodbye_title: settings?.goodbye_title ?? config.goodbye.title,
               goodbye_message: settings?.goodbye_message ?? config.goodbye.description,
               goodbye_image_url: settings?.goodbye_image_url ?? config.goodbye.bannerUrl ?? '/assets/goodbye-wander.jpg',
               goodbye_color: settings?.goodbye_color ?? '#E74C3C',
-              goodbye_card_enabled: settings ? (settings.goodbye_card_enabled ?? 1) === 1 : true
+              goodbye_card_enabled: settings ? (settings.goodbye_card_enabled ?? 1) === 1 : true,
+              goodbye_card_config: (() => {
+                try { return settings?.goodbye_card_config ? JSON.parse(settings.goodbye_card_config) : {}; } catch { return {}; }
+              })()
             }
           });
         }
@@ -616,8 +625,18 @@ export function startWebServer(client: WanderBotClient): http.Server {
           if (body.anti_invite_enabled !== undefined) updates.anti_invite_enabled = body.anti_invite_enabled ? 1 : 0;
           if (body.welcome_enabled !== undefined) updates.welcome_enabled = body.welcome_enabled ? 1 : 0;
           if (body.welcome_card_enabled !== undefined) updates.welcome_card_enabled = body.welcome_card_enabled ? 1 : 0;
+          if (body.welcome_card_config !== undefined) {
+            updates.welcome_card_config = typeof body.welcome_card_config === 'string'
+              ? body.welcome_card_config
+              : JSON.stringify(body.welcome_card_config || {});
+          }
           if (body.goodbye_enabled !== undefined) updates.goodbye_enabled = body.goodbye_enabled ? 1 : 0;
           if (body.goodbye_card_enabled !== undefined) updates.goodbye_card_enabled = body.goodbye_card_enabled ? 1 : 0;
+          if (body.goodbye_card_config !== undefined) {
+            updates.goodbye_card_config = typeof body.goodbye_card_config === 'string'
+              ? body.goodbye_card_config
+              : JSON.stringify(body.goodbye_card_config || {});
+          }
 
           updateGuildSettings(targetGuild.id, updates);
 
@@ -738,7 +757,8 @@ export function startWebServer(client: WanderBotClient): http.Server {
             description: body.message,
             imageUrl: body.imageUrl,
             color: body.color,
-            cardEnabled: body.cardEnabled
+            cardEnabled: body.cardEnabled,
+            cardConfig: body.cardConfig
           });
 
           await targetChannel.send({
