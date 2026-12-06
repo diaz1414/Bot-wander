@@ -158,8 +158,11 @@
       <button onclick="switchTab('moderation', 'Moderasi & Keamanan')" data-tab="moderation" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold border border-transparent text-slate-300 hover:bg-slate-800/60">
         <i data-lucide="shield-alert" class="w-4 h-4 shrink-0"></i><span>Moderasi &amp; Honeypot</span>
       </button>
-      <button onclick="switchTab('community', 'Tiket & Whitelist')" data-tab="community" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold border border-transparent text-slate-300 hover:bg-slate-800/60">
-        <i data-lucide="ticket" class="w-4 h-4 shrink-0"></i><span>Tiket, Whitelist &amp; Saran</span>
+      <button onclick="switchTab('tickets', 'Ticket System')" data-tab="tickets" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold border border-transparent text-slate-300 hover:bg-slate-800/60">
+        <i data-lucide="ticket" class="w-4 h-4 shrink-0"></i><span>Ticket System</span>
+      </button>
+      <button onclick="switchTab('community', 'Whitelist & Saran')" data-tab="community" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold border border-transparent text-slate-300 hover:bg-slate-800/60">
+        <i data-lucide="id-card" class="w-4 h-4 shrink-0"></i><span>Whitelist &amp; Saran</span>
       </button>
       <button onclick="switchTab('events', 'Giveaway & Polling')" data-tab="events" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold border border-transparent text-slate-300 hover:bg-slate-800/60">
         <i data-lucide="gift" class="w-4 h-4 shrink-0"></i><span>Giveaway &amp; Polling</span>
@@ -724,7 +727,59 @@
       </div>
     </section>
 
-    <!-- ==================== TAB 6: COMMUNITY (TICKETS & WHITELIST) ==================== -->
+    <!-- ==================== TAB 6: TICKET SYSTEM (DEDICATED) ==================== -->
+    <section id="tab-tickets" class="tab-section hidden tab-animate space-y-6">
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+        <!-- Kirim Panel Open Ticket -->
+        <div class="glass-surface rounded-2xl p-5 sm:p-6 xl:col-span-4 space-y-4">
+          <h3 class="font-bold text-base text-white flex items-center gap-2 pb-3 border-b border-slate-800">
+            <i data-lucide="ticket" class="w-4 h-4 text-sky-400"></i> Kirim Panel Open Ticket
+          </h3>
+          <p class="text-xs text-slate-400 leading-relaxed">
+            Kirim panel tombol Open Ticket interaktif ke channel Discord pilihanmu dan atur lokasi arsip transcript (.txt).
+          </p>
+          <div class="space-y-3">
+            <div>
+              <label class="text-xs font-semibold text-slate-300 block mb-1">Channel Panel Tiket</label>
+              <select id="tktPanelChannel" class="input-field"></select>
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-slate-300 block mb-1">Kategori Channel Tiket Baru</label>
+              <select id="tktCategory" class="input-field"></select>
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-slate-300 block mb-1">Channel Log &amp; Transcript (.txt)</label>
+              <select id="tktLogsChannel" class="input-field"></select>
+            </div>
+            <button onclick="sendTicketPanel()" class="w-full py-2.5 rounded-xl bg-sky-500 hover:bg-sky-600 text-slate-950 font-extrabold text-xs flex items-center justify-center gap-2 transition">
+              <i data-lucide="send" class="w-4 h-4"></i> Kirim Panel Tiket ke Discord
+            </button>
+          </div>
+        </div>
+
+        <!-- Daftar & Transcript Tiket -->
+        <div class="glass-surface rounded-2xl p-5 sm:p-6 xl:col-span-8 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-800">
+            <h3 class="font-bold text-base text-white flex items-center gap-2">
+              <i data-lucide="file-text" class="w-4 h-4 text-amber-400"></i> Daftar Tiket &amp; Arsip Transcript
+            </h3>
+            <div class="flex items-center gap-2 w-full sm:w-auto">
+              <select id="tktFilterStatus" onchange="renderTicketsTable()" class="input-field text-xs py-1.5 w-32">
+                <option value="all">Semua Status</option>
+                <option value="open">Aktif (Open)</option>
+                <option value="claimed">Diklaim</option>
+                <option value="closed">Ditutup</option>
+              </select>
+              <input id="tktSearch" type="text" oninput="renderTicketsTable()" placeholder="Cari ID / User..." class="input-field text-xs py-1.5 flex-1 sm:w-44" />
+            </div>
+          </div>
+
+          <div id="dedicatedTicketsList" class="space-y-2.5 max-h-[520px] overflow-y-auto custom-scroll"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 6B: WHITELIST & SARAN ==================== -->
     <section id="tab-community" class="tab-section hidden tab-animate space-y-6">
       <div class="glass-surface rounded-2xl p-5 space-y-4">
         <h3 class="font-bold text-base text-white flex items-center gap-2">
@@ -894,6 +949,7 @@
       toggleSidebar(false);
 
       if (tabId === 'moderation') loadModeration();
+      if (tabId === 'tickets') loadTickets();
       if (tabId === 'community' || tabId === 'events') loadCommunity();
       if (tabId === 'access') loadAccess();
     }
@@ -1016,6 +1072,9 @@
         populateSelect('cfgModLogs', chs, s.mod_logs_channel_id, '-- Pilih Mod-Logs --', '#');
         populateSelect('cfgTicketCat', cats, s.ticket_category_id, '-- Pilih Kategori --', '📁 ');
         populateSelect('cfgTicketLogs', chs, s.ticket_logs_channel_id, '-- Pilih Ticket-Logs --', '#');
+        populateSelect('tktPanelChannel', chs, '', '-- Pilih Channel Panel --', '#');
+        populateSelect('tktCategory', cats, s.ticket_category_id, '-- Pilih Kategori --', '📁 ');
+        populateSelect('tktLogsChannel', chs, s.ticket_logs_channel_id, '-- Pilih Ticket-Logs --', '#');
         populateSelect('cfgSuggestCh', chs, s.suggestion_channel_id, '-- Pilih Saran Channel --', '#');
         populateSelect('cfgWlCh', chs, s.whitelist_log_channel_id, '-- Pilih Whitelist Log --', '#');
         populateSelect('cfgHoneypotCh', chs, s.honeypot_channel_id, '-- Pilih Honeypot Trap --', '#');
@@ -1480,7 +1539,157 @@
       } catch (e) { showToast(e.message, 'error'); }
     }
 
+    // ==================== TICKET SYSTEM & TRANSCRIPT VIEWER ====================
+    let cachedTickets = [];
+
+    async function loadTickets() {
+      try {
+        const data = await api(`/api/dashboard/tickets?guildId=${encodeURIComponent(currentGuildId)}`);
+        cachedTickets = data.tickets || [];
+        renderTicketsTable();
+      } catch (e) { showToast(e.message, 'error'); }
+    }
+
+    function renderTicketsTable() {
+      const filter = document.getElementById('tktFilterStatus').value;
+      const q = (document.getElementById('tktSearch').value || '').toLowerCase().trim();
+      const filtered = cachedTickets.filter(t => {
+        if (filter !== 'all' && t.status !== filter) return false;
+        if (q && !t.ticket_id.toLowerCase().includes(q) && !t.user_id.toLowerCase().includes(q) && !(t.category || '').toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      const container = document.getElementById('dedicatedTicketsList');
+      if (filtered.length === 0) {
+        container.innerHTML = '<p class="text-xs text-slate-500 py-4 text-center">Tidak ada tiket yang cocok.</p>';
+        return;
+      }
+
+      container.innerHTML = filtered.map(t => {
+        const statusBadge = t.status === 'closed'
+          ? 'bg-slate-800 text-slate-400'
+          : t.status === 'claimed'
+          ? 'bg-sky-500/20 text-sky-400'
+          : 'bg-emerald-500/20 text-emerald-400';
+
+        return `
+          <div class="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+            <div class="min-w-0 space-y-1">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="font-extrabold text-white font-mono">${escapeHtml(t.ticket_id)}</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${statusBadge}">${t.status}</span>
+                <span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 text-[10px] font-semibold">${escapeHtml(t.category)}</span>
+              </div>
+              <p class="text-[11px] text-slate-400">
+                Pembuat: <code class="text-slate-300">${escapeHtml(t.user_id)}</code> • Dibuat: ${new Date(t.created_at).toLocaleString('id-ID')}
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <button onclick="openTranscriptModal('${escapeHtml(t.ticket_id)}', ${t.status !== 'closed'})"
+                      class="px-3 py-1.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 font-bold flex items-center gap-1 transition">
+                👁️ Lihat Transcript
+              </button>
+              <a href="/api/dashboard/tickets/${encodeURIComponent(t.ticket_id)}/transcript.txt?guildId=${encodeURIComponent(currentGuildId)}"
+                 class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold flex items-center gap-1 transition">
+                ⬇️ .TXT
+              </a>
+              ${t.status !== 'closed' ? `
+                <button onclick="closeTicketFromWeb('${escapeHtml(t.ticket_id)}')"
+                        class="px-3 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 font-bold transition">
+                  🔒 Tutup
+                </button>
+              ` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function sendTicketPanel() {
+      try {
+        const res = await api(`/api/dashboard/tickets/panel?guildId=${encodeURIComponent(currentGuildId)}`, {
+          method: 'POST',
+          body: JSON.stringify({
+            channelId: document.getElementById('tktPanelChannel').value,
+            categoryId: document.getElementById('tktCategory').value,
+            logsChannelId: document.getElementById('tktLogsChannel').value
+          })
+        });
+        showToast(res.message);
+      } catch (e) { showToast(e.message, 'error'); }
+    }
+
+    async function closeTicketFromWeb(ticketId) {
+      if (!confirm(`Tutup tiket ${ticketId}? Transcript .txt akan dikirim ke Ticket Logs dan channel akan dihapus.`)) return;
+      try {
+        const res = await api(`/api/dashboard/tickets/${encodeURIComponent(ticketId)}/close?guildId=${encodeURIComponent(currentGuildId)}`, {
+          method: 'POST',
+          body: '{}'
+        });
+        showToast(res.message);
+        loadTickets();
+      } catch (e) { showToast(e.message, 'error'); }
+    }
+
+    async function openTranscriptModal(ticketId, isLive) {
+      try {
+        const data = await api(`/api/dashboard/tickets/${encodeURIComponent(ticketId)}/transcript?guildId=${encodeURIComponent(currentGuildId)}&live=${isLive ? '1' : '0'}`);
+        document.getElementById('trModalTitle').textContent = `Transcript • ${data.ticket.ticket_id} (${data.ticket.category})`;
+        document.getElementById('trDownloadBtn').href = `/api/dashboard/tickets/${encodeURIComponent(ticketId)}/transcript.txt?guildId=${encodeURIComponent(currentGuildId)}`;
+        document.getElementById('trRawText').textContent = data.transcriptText || 'Belum ada pesan pada transcript ini.';
+
+        const msgsEl = document.getElementById('trMessages');
+        if (data.messages && data.messages.length > 0) {
+          msgsEl.innerHTML = data.messages.map(m => `
+            <div class="flex items-start gap-3 p-2.5 rounded-xl hover:bg-slate-800/40 transition">
+              <img src="${escapeHtml(m.authorAvatar || '/assets/welcome-wander.jpg')}" class="w-9 h-9 rounded-full object-cover shrink-0" />
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-2">
+                  <span class="font-bold text-xs ${m.isBot ? 'text-amber-400' : 'text-white'}">${escapeHtml(m.authorTag)}</span>
+                  ${m.isBot ? '<span class="bg-[#5865F2] text-white text-[9px] font-bold px-1.5 py-0.5 rounded">APP</span>' : ''}
+                  <span class="text-[10px] text-slate-500">${new Date(m.timestamp).toLocaleString('id-ID')}</span>
+                </div>
+                <p class="text-xs text-slate-200 whitespace-pre-wrap mt-1 leading-relaxed">${escapeHtml(m.content || '')}</p>
+                ${(m.attachments || []).map(a => `<a href="${escapeHtml(a)}" target="_blank" class="inline-block mt-1.5 text-[11px] text-sky-400 hover:underline mr-2">📎 Lampiran</a>`).join('')}
+              </div>
+            </div>
+          `).join('');
+        } else {
+          msgsEl.innerHTML = `<pre class="text-xs text-slate-300 whitespace-pre-wrap p-3">${escapeHtml(data.transcriptText || 'Transcript kosong.')}</pre>`;
+        }
+
+        document.getElementById('transcriptModal').classList.remove('hidden');
+      } catch (e) { showToast(e.message, 'error'); }
+    }
+
+    function closeTranscriptModal() {
+      document.getElementById('transcriptModal').classList.add('hidden');
+    }
+
+    function toggleRawTranscript() {
+      document.getElementById('trMessages').classList.toggle('hidden');
+      document.getElementById('trRawText').classList.toggle('hidden');
+    }
+
     initDashboard();
   </script>
+
+  <!-- Transcript Viewer Modal -->
+  <div id="transcriptModal" class="fixed inset-0 z-[90] hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-surface rounded-3xl w-full max-w-3xl max-h-[85vh] flex flex-col overflow-hidden border border-slate-700/80 shadow-2xl tab-animate">
+      <div class="p-4 sm:p-5 border-b border-slate-800 flex items-center justify-between gap-3">
+        <h3 id="trModalTitle" class="font-extrabold text-sm sm:text-base text-white truncate">Transcript Tiket</h3>
+        <div class="flex items-center gap-2 shrink-0">
+          <button onclick="toggleRawTranscript()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200">Mode .TXT</button>
+          <a id="trDownloadBtn" href="#" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-extrabold">⬇️ Download .TXT</a>
+          <button onclick="closeTranscriptModal()" class="p-1.5 rounded-xl bg-slate-800 hover:bg-rose-500/20 text-slate-300 hover:text-rose-400">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+      <div id="trMessages" class="flex-1 overflow-y-auto custom-scroll p-4 space-y-1 bg-[#313338]/70"></div>
+      <pre id="trRawText" class="hidden flex-1 overflow-y-auto custom-scroll p-4 text-xs text-slate-200 font-mono whitespace-pre-wrap bg-slate-950"></pre>
+    </div>
+  </div>
 </body>
 </html>

@@ -61,15 +61,22 @@ export function initDatabase(): void {
       ticket_id TEXT PRIMARY KEY,
       guild_id TEXT NOT NULL,
       channel_id TEXT NOT NULL,
+      channel_name TEXT,
       user_id TEXT NOT NULL,
       category TEXT NOT NULL,
       status TEXT DEFAULT 'open',
       claimed_by TEXT,
       created_at INTEGER NOT NULL,
       closed_at INTEGER,
-      closed_by TEXT
+      closed_by TEXT,
+      transcript_text TEXT,
+      transcript_messages TEXT
     );
   `);
+
+  try { db.exec('ALTER TABLE tickets ADD COLUMN channel_name TEXT;'); } catch {}
+  try { db.exec('ALTER TABLE tickets ADD COLUMN transcript_text TEXT;'); } catch {}
+  try { db.exec('ALTER TABLE tickets ADD COLUMN transcript_messages TEXT;'); } catch {}
 
   // 3. Warnings
   db.exec(`
@@ -288,15 +295,40 @@ export function resetGuildSettings(
 export function createTicket(ticket: Omit<TicketRecord, 'status' | 'claimed_by' | 'closed_at' | 'closed_by'>): void {
   const db = getDatabase();
   db.prepare(`
-    INSERT INTO tickets (ticket_id, guild_id, channel_id, user_id, category, status, created_at)
-    VALUES (?, ?, ?, ?, ?, 'open', ?)
-  `).run(ticket.ticket_id, ticket.guild_id, ticket.channel_id, ticket.user_id, ticket.category, ticket.created_at);
+    INSERT INTO tickets (ticket_id, guild_id, channel_id, channel_name, user_id, category, status, created_at)
+    VALUES (?, ?, ?, ?, ?, ?, 'open', ?)
+  `).run(
+    ticket.ticket_id,
+    ticket.guild_id,
+    ticket.channel_id,
+    ticket.channel_name || null,
+    ticket.user_id,
+    ticket.category,
+    ticket.created_at
+  );
 }
 
 export function getTicketByChannel(channelId: string): TicketRecord | null {
   const db = getDatabase();
   const row = db.prepare('SELECT * FROM tickets WHERE channel_id = ?').get(channelId);
   return (row as TicketRecord) || null;
+}
+
+export function getTicketById(ticketId: string): TicketRecord | null {
+  const db = getDatabase();
+  const row = db.prepare('SELECT * FROM tickets WHERE ticket_id = ?').get(ticketId);
+  return (row as TicketRecord) || null;
+}
+
+export function saveTicketTranscript(channelId: string, channelName: string, transcriptText: string, transcriptMessagesJson: string): void {
+  const db = getDatabase();
+  db.prepare(`
+    UPDATE tickets
+    SET channel_name = COALESCE(?, channel_name),
+        transcript_text = ?,
+        transcript_messages = ?
+    WHERE channel_id = ?
+  `).run(channelName, transcriptText, transcriptMessagesJson, channelId);
 }
 
 export function getOpenTicketByUser(guildId: string, userId: string): TicketRecord | null {

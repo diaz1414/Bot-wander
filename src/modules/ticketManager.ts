@@ -16,7 +16,8 @@ import {
   getOpenTicketByUser,
   claimTicket,
   closeTicket,
-  getGuildSettings
+  getGuildSettings,
+  saveTicketTranscript
 } from '../database/schema.js';
 import { config } from '../config.js';
 import { createBaseEmbed, createSuccessEmbed, createErrorEmbed } from '../utils/embeds.js';
@@ -116,6 +117,7 @@ export async function handleTicketOpen(
       ticket_id: ticketId,
       guild_id: guild.id,
       channel_id: ticketChannel.id,
+      channel_name: ticketChannel.name,
       user_id: user.id,
       category,
       created_at: Date.now()
@@ -189,17 +191,45 @@ export async function generateTranscript(channel: TextChannel): Promise<string> 
   transcript += `Total Pesan: ${sorted.length}\n`;
   transcript += `========================================================\n\n`;
 
+  const structured: Array<{
+    authorTag: string;
+    authorId: string;
+    authorAvatar: string;
+    isBot: boolean;
+    content: string;
+    attachments: string[];
+    timestamp: number;
+  }> = [];
+
   for (const msg of sorted) {
     const time = new Date(msg.createdTimestamp).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' });
     const author = `${msg.author.tag} (${msg.author.id})`;
+    const attachments = msg.attachments.map((a) => a.url);
+    const embedSummary =
+      !msg.content && msg.embeds.length > 0
+        ? `[Embed: ${msg.embeds[0].title || msg.embeds[0].description?.slice(0, 120) || 'Pesan Embed'}]`
+        : '';
+
     transcript += `[${time}] ${author}:\n`;
     if (msg.content) transcript += `  ${msg.content}\n`;
-    if (msg.attachments.size > 0) {
-      transcript += `  [Lampiran: ${msg.attachments.map((a) => a.url).join(', ')}]\n`;
+    else if (embedSummary) transcript += `  ${embedSummary}\n`;
+    if (attachments.length > 0) {
+      transcript += `  [Lampiran: ${attachments.join(', ')}]\n`;
     }
     transcript += `\n`;
+
+    structured.push({
+      authorTag: msg.author.tag,
+      authorId: msg.author.id,
+      authorAvatar: msg.author.displayAvatarURL({ size: 64 }),
+      isBot: msg.author.bot,
+      content: msg.content || embedSummary || '',
+      attachments,
+      timestamp: msg.createdTimestamp
+    });
   }
 
+  saveTicketTranscript(channel.id, channel.name, transcript, JSON.stringify(structured));
   return transcript;
 }
 
@@ -219,7 +249,11 @@ export async function handleTicketClose(
 
   const logEmbed = createBaseEmbed()
     .setTitle('📁 TIKET DITUTUP & DIARSIPKAN')
+    .setDescription(
+      `Transcript lengkap terlampir dalam format **.txt** di bawah ini dan juga tersimpan otomatis untuk dilihat di **Web Control Panel (Menu Ticket System)**.`
+    )
     .addFields(
+      { name: 'ID Tiket', value: `\`${ticketRecord?.ticket_id || '-'}\``, inline: true },
       { name: 'Channel', value: `#${channel.name}`, inline: true },
       { name: 'Ditutup Oleh', value: `${closedBy.tag} (<@${closedBy.id}>)`, inline: true },
       {

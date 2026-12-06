@@ -3,10 +3,13 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
+  ActionRowBuilder,
   AttachmentBuilder,
   ChannelType,
   EmbedBuilder,
   PermissionFlagsBits,
+  StringSelectMenuBuilder,
+  StringSelectMenuOptionBuilder,
   type ColorResolvable,
   type Guild,
   type GuildMember,
@@ -28,6 +31,7 @@ import {
   getRecentHoneypotLogs,
   getRecentTickets,
   getRecentWarnings,
+  getTicketById,
   getWebSession,
   getWhitelistSubmission,
   isUserDashboardWhitelisted,
@@ -39,6 +43,7 @@ import {
 } from '../database/schema.js';
 import { finalizeGiveaway } from '../modules/giveawayManager.js';
 import { buildGreetingPayload } from '../modules/greetingCard.js';
+import { generateTranscript, handleTicketClose } from '../modules/ticketManager.js';
 import { createBaseEmbed, createErrorEmbed, createSuccessEmbed } from '../utils/embeds.js';
 
 interface SessionUser {
@@ -730,6 +735,168 @@ export function startWebServer(client: WanderBotClient): http.Server {
           if (!id) return sendJson(res, 400, { ok: false, error: 'ID warning tidak valid.' });
           deleteWarningById(id, guild.id);
           return sendJson(res, 200, { ok: true, message: `Warning #${id} berhasil dihapus.` });
+        }
+
+        // 7b. TICKET SYSTEM DEDICATED ENDPOINTS
+        if (pathname === '/api/dashboard/tickets' && method === 'GET') {
+          const allTickets = getRecentTickets(guild.id, 100);
+          return sendJson(res, 200, {
+            ok: true,
+            tickets: allTickets.map((t) => ({
+              ticket_id: t.ticket_id,
+              guild_id: t.guild_id,
+              channel_id: t.channel_id,
+              channel_name: t.channel_name || null,
+              user_id: t.user_id,
+              category: t.category,
+              status: t.status,
+              claimed_by: t.claimed_by,
+              created_at: t.created_at,
+              closed_at: t.closed_at,
+              closed_by: t.closed_by,
+              hasTranscript: Boolean(t.transcript_text)
+            }))
+          });
+        }
+
+        if (pathname === '/api/dashboard/tickets/panel' && method === 'POST') {
+          const body = await readJsonBody(req);
+          const channelId = String(body.channelId || '').trim();
+          const categoryId = String(body.categoryId || '').trim();
+          const logsChannelId = String(body.logsChannelId || '').trim();
+
+          if (!channelId) return sendJson(res, 400, { ok: false, error: 'Pilih channel tempat panel tiket akan dikirim.' });
+
+          const updates: Record<string, any> = { ticket_panel_channel_id: channelId };
+          if (categoryId) updates.ticket_category_id = categoryId;
+          if (logsChannelId) updates.ticket_logs_channel_id = logsChannelId;
+          updateGuildSettings(guild.id, updates);
+
+          const targetChannel = (await guild.channels.fetch(channelId).catch(() => null)) as TextChannel | null;
+          if (!targetChannel || !targetChannel.isTextBased()) {
+            return sendJson(res, 404, { ok: false, error: 'Channel tujuan tidak ditemukan.' });
+          }
+
+          const panelEmbed = createBaseEmbed()
+            .setTitle('🎫 CUSTOMER SERVICE & SUPPORT WANDER ROLEPLAY')
+            .setDescription(
+              `Selamat datang di Pusat Bantuan **Wander Roleplay**!\n\n` +
+                `Jika kamu mengalami kendala di dalam kota, membutuhkan bantuan staff, ingin melaporkan pelanggaran rules, atau keperluan donasi/tebus kendaraan, silakan pilih menu di bawah ini untuk membuat tiket bantuan resmi.\n\n` +
+                `📌 **Pilihan Kategori Tiket:**\n` +
+                `• 🎫 **Bantuan Umum:** Pertanyaan seputar kota, bug game, kendala teknis.\n` +
+                `• 🚨 **Lapor Warga / Cheater:** Laporkan player break rules (sertakan bukti rekaman).\n` +
+                `• 🚗 **Tebus Kendaraan / Garasi:** Kendaraan disita atau klaim asuransi.\n` +
+                `• 💎 **Donasi & Paket VIP:** Informasi donasi dan aktivasi benefit VIP kota.\n` +
+                `• ❓ **Keperluan Lainnya:** Urusan lain yang tidak tercantum di atas.\n\n` +
+                `*Harap gunakan tiket dengan bijak dan jangan membuat tiket ganda (spam ticket).*`
+            )
+            .setThumbnail(guild.iconURL() || config.server.logoUrl || null);
+
+          const selectMenu = new StringSelectMenuBuilder()
+            .setCustomId('ticket_category_select')
+            .setPlaceholder('Pilih jenis keperluan tiket kamu di sini...')
+            .addOptions(
+              new StringSelectMenuOptionBuilder().setLabel('Bantuan Umum & Bug').setDescription('Tanya jawab umum, kendala teknis, atau bug kota').setEmoji('🎫').setValue('bantuan_umum'),
+              new StringSelectMenuOptionBuilder().setLabel('Lapor Warga / Player Report').setDescription('Melaporkan warga yang melanggar peraturan roleplay').setEmoji('🚨').setValue('report_warga'),
+              new StringSelectMenuOptionBuilder().setLabel('Tebus Kendaraan / Asuransi').setDescription('Mengurus kendaraan yang disita atau asuransi').setEmoji('🚗').setValue('tebus_kendaraan'),
+              new StringSelectMenuOptionBuilder().setLabel('Donasi & VIP Supporter').setDescription('Konfirmasi donasi atau aktivasi paket VIP').setEmoji('💎').setValue('donasi_vip'),
+              new StringSelectMenuOptionBuilder().setLabel('Keperluan Lainnya').setDescription('Bantuan lain di luar kategori di atas').setEmoji('❓').setValue('lainnya')
+            );
+
+          const row = new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(selectMenu);
+          const sentMsg = await targetChannel.send({ embeds: [panelEmbed], components: [row] });
+          updateGuildSettings(guild.id, { ticket_panel_message_id: sentMsg.id });
+
+          return sendJson(res, 200, { ok: true, message: `Panel Open Ticket berhasil dikirim ke #${targetChannel.name}!` });
+        }
+
+        if (pathname.startsWith('/api/dashboard/tickets/') && pathname.endsWith('/transcript.txt') && method === 'GET') {
+          const ticketId = decodeURIComponent(pathname.split('/')[4] || '');
+          let ticket = getTicketById(ticketId);
+          if (!ticket || ticket.guild_id !== guild.id) {
+            res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+            res.end('Transcript tiket tidak ditemukan.');
+            return;
+          }
+
+          if (!ticket.transcript_text && ticket.status !== 'closed') {
+            const ch = (await guild.channels.fetch(ticket.channel_id).catch(() => null)) as TextChannel | null;
+            if (ch && ch.isTextBased()) {
+              await generateTranscript(ch);
+              ticket = getTicketById(ticketId) || ticket;
+            }
+          }
+
+          const content = ticket.transcript_text || `Transcript untuk tiket ${ticket.ticket_id} belum tersedia.`;
+          res.writeHead(200, {
+            'Content-Type': 'text/plain; charset=utf-8',
+            'Content-Disposition': `attachment; filename="${ticket.ticket_id}-transcript.txt"`
+          });
+          res.end(content);
+          return;
+        }
+
+        if (pathname.startsWith('/api/dashboard/tickets/') && pathname.endsWith('/transcript') && method === 'GET') {
+          const ticketId = decodeURIComponent(pathname.split('/')[4] || '');
+          const live = parsedUrl.searchParams.get('live') === '1';
+          let ticket = getTicketById(ticketId);
+          if (!ticket || ticket.guild_id !== guild.id) {
+            return sendJson(res, 404, { ok: false, error: 'Tiket tidak ditemukan.' });
+          }
+
+          if ((live || !ticket.transcript_text) && ticket.status !== 'closed') {
+            const ch = (await guild.channels.fetch(ticket.channel_id).catch(() => null)) as TextChannel | null;
+            if (ch && ch.isTextBased()) {
+              await generateTranscript(ch);
+              ticket = getTicketById(ticketId) || ticket;
+            }
+          }
+
+          let messages: any[] = [];
+          try {
+            if (ticket.transcript_messages) messages = JSON.parse(ticket.transcript_messages);
+          } catch {}
+
+          return sendJson(res, 200, {
+            ok: true,
+            ticket: {
+              ticket_id: ticket.ticket_id,
+              channel_id: ticket.channel_id,
+              channel_name: ticket.channel_name,
+              user_id: ticket.user_id,
+              category: ticket.category,
+              status: ticket.status,
+              claimed_by: ticket.claimed_by,
+              created_at: ticket.created_at,
+              closed_at: ticket.closed_at,
+              closed_by: ticket.closed_by
+            },
+            transcriptText: ticket.transcript_text || '',
+            messages
+          });
+        }
+
+        if (pathname.startsWith('/api/dashboard/tickets/') && pathname.endsWith('/close') && method === 'POST') {
+          const ticketId = decodeURIComponent(pathname.split('/')[4] || '');
+          const ticket = getTicketById(ticketId);
+          if (!ticket || ticket.guild_id !== guild.id) {
+            return sendJson(res, 404, { ok: false, error: 'Tiket tidak ditemukan.' });
+          }
+          if (ticket.status === 'closed') {
+            return sendJson(res, 400, { ok: false, error: 'Tiket ini sudah berstatus closed.' });
+          }
+
+          const ch = (await guild.channels.fetch(ticket.channel_id).catch(() => null)) as TextChannel | null;
+          if (!ch || !ch.isTextBased()) {
+            return sendJson(res, 404, { ok: false, error: 'Channel Discord tiket ini sudah tidak ada.' });
+          }
+
+          const staffUser = await client.users.fetch(session.data.user.id).catch(() => client.user!);
+          await handleTicketClose(ch, staffUser, guild);
+          return sendJson(res, 200, {
+            ok: true,
+            message: `Tiket ${ticket.ticket_id} berhasil ditutup, transcript .txt dikirim ke Ticket Logs, dan tersimpan di Web Panel!`
+          });
         }
 
         // 8. COMMUNITY: TICKETS, WHITELIST, SUGGESTIONS, GIVEAWAYS, POLLS

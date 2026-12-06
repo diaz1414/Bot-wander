@@ -60,6 +60,7 @@ export interface TicketRecord {
   ticket_id: string;
   guild_id: string;
   channel_id: string;
+  channel_name?: string | null;
   user_id: string;
   category: string;
   status: 'open' | 'claimed' | 'closed';
@@ -67,6 +68,8 @@ export interface TicketRecord {
   created_at: number;
   closed_at?: number | null;
   closed_by?: string | null;
+  transcript_text?: string | null;
+  transcript_messages?: string | null;
 }
 
 export interface WarningRecord {
