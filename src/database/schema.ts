@@ -46,6 +46,12 @@ export function initDatabase(): void {
   try { db.exec('ALTER TABLE guild_settings ADD COLUMN whitelist_log_channel_id TEXT;'); } catch {}
   try { db.exec('ALTER TABLE guild_settings ADD COLUMN citizen_role_id TEXT;'); } catch {}
   try { db.exec('ALTER TABLE guild_settings ADD COLUMN anti_invite_enabled INTEGER DEFAULT 1;'); } catch {}
+  try { db.exec('ALTER TABLE guild_settings ADD COLUMN welcome_title TEXT;'); } catch {}
+  try { db.exec('ALTER TABLE guild_settings ADD COLUMN welcome_image_url TEXT;'); } catch {}
+  try { db.exec('ALTER TABLE guild_settings ADD COLUMN welcome_color TEXT;'); } catch {}
+  try { db.exec('ALTER TABLE guild_settings ADD COLUMN goodbye_title TEXT;'); } catch {}
+  try { db.exec('ALTER TABLE guild_settings ADD COLUMN goodbye_image_url TEXT;'); } catch {}
+  try { db.exec('ALTER TABLE guild_settings ADD COLUMN goodbye_color TEXT;'); } catch {}
 
   // 2. Tickets
   db.exec(`
@@ -146,6 +152,26 @@ export function initDatabase(): void {
       story TEXT NOT NULL,
       status TEXT DEFAULT 'pending',
       reviewed_by TEXT,
+      created_at INTEGER NOT NULL
+    );
+  `);
+
+  // 9. Web Dashboard Sessions
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS web_sessions (
+      sid TEXT PRIMARY KEY,
+      data TEXT NOT NULL,
+      expires_at INTEGER NOT NULL
+    );
+  `);
+
+  // 10. Web Dashboard Whitelist Users
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS dashboard_whitelist (
+      user_id TEXT PRIMARY KEY,
+      username TEXT,
+      note TEXT,
+      added_by TEXT,
       created_at INTEGER NOT NULL
     );
   `);
@@ -495,4 +521,108 @@ export function getWhitelistSubmission(id: number): WhitelistRecord | null {
 export function updateWhitelistStatus(id: number, status: 'accepted' | 'rejected', reviewerId: string): void {
   const db = getDatabase();
   db.prepare('UPDATE whitelist_submissions SET status = ?, reviewed_by = ? WHERE id = ?').run(status, reviewerId, id);
+}
+
+// =================== WEB DASHBOARD QUERIES & AUTH REPO ===================
+export function getRecentTickets(guildId: string, limit = 30): TicketRecord[] {
+  const db = getDatabase();
+  return db.prepare('SELECT * FROM tickets WHERE guild_id = ? ORDER BY created_at DESC LIMIT ?').all(guildId, limit) as TicketRecord[];
+}
+
+export function getRecentWarnings(guildId: string, limit = 30): WarningRecord[] {
+  const db = getDatabase();
+  return db.prepare('SELECT * FROM warnings WHERE guild_id = ? ORDER BY created_at DESC LIMIT ?').all(guildId, limit) as WarningRecord[];
+}
+
+export function deleteWarningById(id: number, guildId: string): void {
+  const db = getDatabase();
+  db.prepare('DELETE FROM warnings WHERE id = ? AND guild_id = ?').run(id, guildId);
+}
+
+export function getRecentHoneypotLogs(guildId: string, limit = 30): HoneypotLog[] {
+  const db = getDatabase();
+  return db.prepare('SELECT * FROM honeypot_logs WHERE guild_id = ? ORDER BY created_at DESC LIMIT ?').all(guildId, limit) as HoneypotLog[];
+}
+
+export function getGuildGiveaways(guildId: string, limit = 20): GiveawayRecord[] {
+  const db = getDatabase();
+  return db.prepare('SELECT * FROM giveaways WHERE guild_id = ? ORDER BY ends_at DESC LIMIT ?').all(guildId, limit) as GiveawayRecord[];
+}
+
+export function getGuildPolls(guildId: string, limit = 20): PollRecord[] {
+  const db = getDatabase();
+  return db.prepare('SELECT * FROM polls WHERE guild_id = ? ORDER BY created_at DESC LIMIT ?').all(guildId, limit) as PollRecord[];
+}
+
+export function getGuildWhitelistSubmissions(guildId: string, limit = 30): WhitelistRecord[] {
+  const db = getDatabase();
+  return db.prepare('SELECT * FROM whitelist_submissions WHERE guild_id = ? ORDER BY created_at DESC LIMIT ?').all(guildId, limit) as WhitelistRecord[];
+}
+
+export function getGuildSuggestions(guildId: string, limit = 30): SuggestionRecord[] {
+  const db = getDatabase();
+  return db.prepare('SELECT * FROM suggestions WHERE guild_id = ? ORDER BY created_at DESC LIMIT ?').all(guildId, limit) as SuggestionRecord[];
+}
+
+export function getWebSession(sid: string): any | null {
+  const db = getDatabase();
+  const row = db.prepare('SELECT data, expires_at FROM web_sessions WHERE sid = ?').get(sid) as { data: string; expires_at: number } | undefined;
+  if (!row) return null;
+  if (Date.now() > row.expires_at) {
+    db.prepare('DELETE FROM web_sessions WHERE sid = ?').run(sid);
+    return null;
+  }
+  try {
+    return JSON.parse(row.data);
+  } catch {
+    return null;
+  }
+}
+
+export function setWebSession(sid: string, data: any, ttlMs: number): void {
+  const db = getDatabase();
+  const expiresAt = Date.now() + ttlMs;
+  db.prepare(`
+    INSERT INTO web_sessions (sid, data, expires_at)
+    VALUES (?, ?, ?)
+    ON CONFLICT(sid) DO UPDATE SET data = excluded.data, expires_at = excluded.expires_at
+  `).run(sid, JSON.stringify(data), expiresAt);
+}
+
+export function deleteWebSession(sid: string): void {
+  const db = getDatabase();
+  db.prepare('DELETE FROM web_sessions WHERE sid = ?').run(sid);
+}
+
+export interface DashboardWhitelistRecord {
+  user_id: string;
+  username?: string | null;
+  note?: string | null;
+  added_by?: string | null;
+  created_at: number;
+}
+
+export function getDashboardWhitelist(): DashboardWhitelistRecord[] {
+  const db = getDatabase();
+  return db.prepare('SELECT * FROM dashboard_whitelist ORDER BY created_at DESC').all() as DashboardWhitelistRecord[];
+}
+
+export function isUserDashboardWhitelisted(userId: string): boolean {
+  const db = getDatabase();
+  const row = db.prepare('SELECT user_id FROM dashboard_whitelist WHERE user_id = ?').get(userId);
+  return Boolean(row);
+}
+
+export function addDashboardWhitelist(userId: string, username: string | null, note: string | null, addedBy: string): void {
+  const db = getDatabase();
+  db.prepare(`
+    INSERT INTO dashboard_whitelist (user_id, username, note, added_by, created_at)
+    VALUES (?, ?, ?, ?, ?)
+    ON CONFLICT(user_id) DO UPDATE SET username = excluded.username, note = excluded.note
+  `).run(userId, username, note, addedBy, Date.now());
+}
+
+export function removeDashboardWhitelist(userId: string): void {
+  const db = getDatabase();
+  db.prepare('DELETE FROM dashboard_whitelist WHERE user_id = ?').run(userId);
 }

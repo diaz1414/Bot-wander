@@ -3,6 +3,7 @@ import type { WanderBotClient } from '../client.js';
 import { config } from '../config.js';
 import { initDatabase } from '../database/schema.js';
 import { startGiveawayScheduler } from '../modules/giveawayManager.js';
+import { startWebServer } from '../web/server.js';
 
 export async function onReady(client: WanderBotClient): Promise<void> {
   console.log(`====================================================`);
@@ -16,6 +17,11 @@ export async function onReady(client: WanderBotClient): Promise<void> {
 
   // 2. Start Background Giveaway Scheduler
   startGiveawayScheduler(client);
+
+  // 2b. Start Web Control Panel
+  if (config.dashboard?.enabled !== false) {
+    startWebServer(client);
+  }
 
   // 3. Initialize Lavalink v4 Client
   try {

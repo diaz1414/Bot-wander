@@ -92,6 +92,12 @@ export interface BotConfigFile {
     title: string;
     description: string;
     thumbnail: boolean;
+    bannerUrl?: string;
+  };
+  dashboard?: {
+    enabled: boolean;
+    port: number;
+    whitelistUserIds?: string[];
   };
 }
 
@@ -168,8 +174,16 @@ export const config = {
   env: {
     token: process.env.DISCORD_TOKEN || '',
     clientId: process.env.CLIENT_ID || '',
+    clientSecret: process.env.DISCORD_CLIENT_SECRET || '',
+    redirectUri: process.env.DISCORD_REDIRECT_URI || '',
     guildId: process.env.GUILD_ID || '',
-    databasePath: process.env.DATABASE_PATH || './data/wander.sqlite'
+    databasePath: process.env.DATABASE_PATH || './data/wander.sqlite',
+    webPort: parseInt(process.env.WEB_PORT || process.env.PORT || String(loadedConfig.dashboard?.port || 3000), 10),
+    sessionSecret: process.env.SESSION_SECRET || 'wander-roleplay-super-secret-key-2026',
+    dashboardWhitelistIds: (process.env.DASHBOARD_WHITELIST_IDS || '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean)
   }
 };
 

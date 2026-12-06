@@ -129,12 +129,18 @@
     "title": "SELAMAT DATANG DI WANDER ROLEPLAY",
     "description": "Halo {user}, selamat datang di komunitas **Wander Roleplay**!\n\n📜 Silakan baca peraturan kota kami.\n🆔 Ikuti proses verifikasi / whitelist untuk mulai bermain.\n🚗 Kunjungi showroom kota untuk kendaraan impianmu.\n\nKamu adalah warga ke-**{memberCount}** di kota ini!",
     "thumbnail": true,
-    "bannerUrl": ""
+    "bannerUrl": "/assets/welcome-wander.jpg"
   },
   "goodbye": {
     "enabled": true,
     "title": "WARGA KELUAR DARI KOTA",
     "description": "Selamat jalan **{username}**, terima kasih telah menjadi bagian dari Wander Roleplay. Sampai jumpa lagi!",
-    "thumbnail": true
+    "thumbnail": true,
+    "bannerUrl": "/assets/goodbye-wander.jpg"
+  },
+  "dashboard": {
+    "enabled": true,
+    "port": 3000,
+    "whitelistUserIds": []
   }
 }

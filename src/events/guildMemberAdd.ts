@@ -2,7 +2,7 @@ import { type GuildMember, type TextChannel } from 'discord.js';
 import type { WanderBotClient } from '../client.js';
 import { getGuildSettings } from '../database/schema.js';
 import { config } from '../config.js';
-import { createBaseEmbed, parsePlaceholders } from '../utils/embeds.js';
+import { buildWelcomeOrGoodbyeEmbed } from '../web/server.js';
 
 export async function onGuildMemberAdd(client: WanderBotClient, member: GuildMember): Promise<void> {
   const guild = member.guild;
@@ -22,27 +22,18 @@ export async function onGuildMemberAdd(client: WanderBotClient, member: GuildMem
     }
   }
 
-  // 2. Send Welcome Message
+  // 2. Send Welcome Message with Wander Roleplay Image Card
   const welcomeChannelId = settings?.welcome_channel_id || config.channels.welcomeChannelId;
   if (!welcomeChannelId) return;
 
   const channel = (await guild.channels.fetch(welcomeChannelId).catch(() => null)) as TextChannel | null;
   if (!channel || !channel.isTextBased()) return;
 
-  const rawMessage = settings?.welcome_message || config.welcome.description;
-  const description = parsePlaceholders(rawMessage, member);
-
-  const embed = createBaseEmbed()
-    .setTitle(config.welcome.title)
-    .setDescription(description)
-    .setThumbnail(member.user.displayAvatarURL());
-
-  if (config.welcome.bannerUrl) {
-    embed.setImage(config.welcome.bannerUrl);
-  }
+  const { embed, files } = buildWelcomeOrGoodbyeEmbed('welcome', guild, member);
 
   await channel.send({
     content: `👋 Selamat datang di Kota Wander, <@${member.id}>!`,
-    embeds: [embed]
+    embeds: [embed],
+    files
   });
 }

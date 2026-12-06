@@ -1,0 +1,1448 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wander Roleplay • Bot Control Panel</title>
+  <meta name="theme-color" content="#E67E22" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['"Plus Jakarta Sans"', 'sans-serif'] },
+          colors: {
+            wander: { 400: '#F59E0B', 500: '#E67E22', 600: '#D97706' }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #070b14;
+      background-image:
+        radial-gradient(circle at 12% 15%, rgba(230, 126, 34, 0.09), transparent 35%),
+        radial-gradient(circle at 88% 85%, rgba(16, 185, 129, 0.07), transparent 40%),
+        radial-gradient(rgba(148, 163, 184, 0.06) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 22px 22px;
+    }
+    .glass-surface {
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+    }
+    .glass-sidebar {
+      background: rgba(10, 15, 29, 0.94);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-right: 1px solid rgba(255, 255, 255, 0.07);
+    }
+    .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.22); border-radius: 999px; }
+    .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+
+    @keyframes tabEnter {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .tab-animate { animation: tabEnter 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+    .nav-btn { transition: all 0.18s ease; }
+    .nav-btn.active {
+      background: linear-gradient(90deg, rgba(230, 126, 34, 0.22), rgba(230, 126, 34, 0.05));
+      color: #F59E0B;
+      border-color: rgba(230, 126, 34, 0.35);
+    }
+    .card-hover { transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease; }
+    .card-hover:hover {
+      transform: translateY(-2px);
+      border-color: rgba(230, 126, 34, 0.35);
+      box-shadow: 0 12px 30px -12px rgba(230, 126, 34, 0.18);
+    }
+    .input-field {
+      background: rgba(9, 13, 24, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      color: #f1f5f9;
+      border-radius: 0.75rem;
+      padding: 0.6rem 0.85rem;
+      font-size: 0.875rem;
+      width: 100%;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .input-field:focus {
+      outline: none;
+      border-color: #E67E22;
+      box-shadow: 0 0 0 3px rgba(230, 126, 34, 0.15);
+    }
+  </style>
+</head>
+<body class="text-slate-100 min-h-screen lg:h-screen lg:overflow-hidden font-sans flex flex-col lg:flex-row antialiased">
+
+  <!-- Toast Notification -->
+  <div id="toastBox" class="fixed bottom-5 right-5 z-[100] flex flex-col gap-2 pointer-events-none max-w-sm w-[calc(100%-2.5rem)]"></div>
+
+  <!-- Mobile Top Navbar with Burger Button -->
+  <header class="lg:hidden sticky top-0 z-40 glass-surface border-b border-slate-800/80 px-4 py-3 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <button onclick="toggleSidebar(true)" aria-label="Buka Menu"
+              class="p-2 rounded-xl bg-slate-900/90 border border-slate-700/70 text-slate-200 hover:text-amber-400 active:scale-95 transition">
+        <i data-lucide="menu" class="w-5 h-5"></i>
+      </button>
+      <div class="flex items-center gap-2.5">
+        <img id="mobileBotAvatar" src="/assets/welcome-wander.jpg" alt="Wander RP" class="w-8 h-8 rounded-xl object-cover ring-2 ring-amber-500/60" />
+        <div>
+          <h1 class="font-extrabold text-sm text-white leading-tight">Wander RP</h1>
+          <p id="mobileTabLabel" class="text-[11px] text-amber-400 font-medium">Monitoring</p>
+        </div>
+      </div>
+    </div>
+    <button onclick="refreshAll(true)" class="p-2 rounded-xl bg-slate-900/90 border border-slate-700/70 text-slate-300 hover:text-white active:scale-95 transition" title="Refresh">
+      <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+    </button>
+  </header>
+
+  <!-- Mobile Drawer Backdrop -->
+  <div id="sidebarBackdrop" onclick="toggleSidebar(false)"
+       class="fixed inset-0 bg-black/65 backdrop-blur-sm z-40 hidden lg:hidden transition-opacity duration-200"></div>
+
+  <!-- Sidebar Navigation (Slide-in on Mobile, Fixed on Desktop) -->
+  <aside id="sidebar"
+         class="fixed lg:static inset-y-0 left-0 z-50 w-72 glass-sidebar flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-300 ease-out">
+
+    <!-- Brand Header -->
+    <div class="p-5 border-b border-slate-800/80 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="relative shrink-0">
+          <img id="botAvatar" src="/assets/welcome-wander.jpg" alt="Wander RP" class="w-10 h-10 rounded-xl object-cover ring-2 ring-amber-500/70" />
+          <span class="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-emerald-500 border-2 border-slate-950 rounded-full animate-pulse"></span>
+        </div>
+        <div>
+          <h2 class="font-extrabold text-base text-white tracking-tight">Wander Roleplay</h2>
+          <p class="text-[11px] text-emerald-400 font-semibold flex items-center gap-1">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block"></span> Bot Online
+          </p>
+        </div>
+      </div>
+      <button onclick="toggleSidebar(false)" class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+    </div>
+
+    <!-- Server Selector -->
+    <div class="px-4 pt-4 pb-2">
+      <label class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block mb-1.5 px-1">Server Aktif</label>
+      <select id="guildSelect" onchange="onGuildChange()" class="input-field text-xs font-semibold"></select>
+    </div>
+
+    <!-- Nav Links -->
+    <nav class="flex-1 overflow-y-auto custom-scroll px-3 py-2 space-y-1">
+      <button onclick="switchTab('overview', 'Monitoring')" data-tab="overview" class="nav-btn active w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold border border-transparent text-slate-300 hover:bg-slate-800/60">
+        <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0"></i><span>Overview &amp; Monitor</span>
+      </button>
+      <button onclick="switchTab('announcement', 'Announcement')" data-tab="announcement" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold border border-transparent text-slate-300 hover:bg-slate-800/60">
+        <i data-lucide="megaphone" class="w-4 h-4 shrink-0"></i><span>Announcement Studio</span>
+      </button>
+      <button onclick="switchTab('welcome', 'Welcome & Goodbye')" data-tab="welcome" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold border border-transparent text-slate-300 hover:bg-slate-800/60">
+        <i data-lucide="image" class="w-4 h-4 shrink-0"></i><span>Welcome &amp; Goodbye</span>
+      </button>
+      <button onclick="switchTab('setup', 'Setup & Konfigurasi')" data-tab="setup" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold border border-transparent text-slate-300 hover:bg-slate-800/60">
+        <i data-lucide="sliders-horizontal" class="w-4 h-4 shrink-0"></i><span>Setup &amp; Konfigurasi</span>
+      </button>
+      <button onclick="switchTab('moderation', 'Moderasi & Keamanan')" data-tab="moderation" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold border border-transparent text-slate-300 hover:bg-slate-800/60">
+        <i data-lucide="shield-alert" class="w-4 h-4 shrink-0"></i><span>Moderasi &amp; Honeypot</span>
+      </button>
+      <button onclick="switchTab('community', 'Tiket & Whitelist')" data-tab="community" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold border border-transparent text-slate-300 hover:bg-slate-800/60">
+        <i data-lucide="ticket" class="w-4 h-4 shrink-0"></i><span>Tiket, Whitelist &amp; Saran</span>
+      </button>
+      <button onclick="switchTab('events', 'Giveaway & Polling')" data-tab="events" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold border border-transparent text-slate-300 hover:bg-slate-800/60">
+        <i data-lucide="gift" class="w-4 h-4 shrink-0"></i><span>Giveaway &amp; Polling</span>
+      </button>
+      <button onclick="switchTab('music', 'Musik & Lavalink')" data-tab="music" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold border border-transparent text-slate-300 hover:bg-slate-800/60">
+        <i data-lucide="music" class="w-4 h-4 shrink-0"></i><span>Musik &amp; Lavalink</span>
+      </button>
+      <button onclick="switchTab('access', 'Akses & Whitelist')" data-tab="access" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold border border-transparent text-slate-300 hover:bg-slate-800/60">
+        <i data-lucide="key-round" class="w-4 h-4 shrink-0"></i><span>Akses &amp; Whitelist</span>
+      </button>
+    </nav>
+
+    <!-- User Profile Footer -->
+    <div class="p-4 border-t border-slate-800/80 bg-slate-950/50">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <img id="userAvatar" src="" alt="User" class="w-9 h-9 rounded-full ring-2 ring-amber-500/40 shrink-0" />
+          <div class="min-w-0">
+            <p id="userName" class="text-xs font-bold text-white truncate">Loading...</p>
+            <p id="userRoleBadge" class="text-[10px] text-amber-400 font-semibold truncate">Administrator</p>
+          </div>
+        </div>
+        <a href="/auth/logout" title="Keluar" class="p-2 rounded-xl bg-slate-900 hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 transition">
+          <i data-lucide="log-out" class="w-4 h-4"></i>
+        </a>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 overflow-y-auto custom-scroll p-4 sm:p-6 lg:p-8">
+    <!-- Desktop Top Header -->
+    <div class="hidden lg:flex items-center justify-between mb-6 pb-4 border-b border-slate-800/70">
+      <div>
+        <h1 id="pageTitle" class="text-2xl font-extrabold text-white tracking-tight">Overview &amp; Monitoring</h1>
+        <p class="text-xs text-slate-400 mt-0.5">Pantau performa bot, server FiveM, dan kelola seluruh fitur Wander Roleplay secara real-time.</p>
+      </div>
+      <div class="flex items-center gap-3">
+        <span id="livePingBadge" class="px-3 py-1.5 rounded-xl glass-surface text-xs font-semibold text-emerald-400 flex items-center gap-1.5">
+          <i data-lucide="wifi" class="w-3.5 h-3.5"></i> <span>-- ms</span>
+        </span>
+        <button onclick="refreshAll(true)" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs flex items-center gap-1.5 active:scale-95 transition">
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Refresh Data
+        </button>
+      </div>
+    </div>
+
+    <!-- ==================== TAB 1: OVERVIEW ==================== -->
+    <section id="tab-overview" class="tab-section tab-animate space-y-6">
+      <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <div class="glass-surface rounded-2xl p-5 card-hover">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-400">Warga Discord</span>
+            <div class="p-2 rounded-xl bg-amber-500/15 text-amber-400"><i data-lucide="users" class="w-4 h-4"></i></div>
+          </div>
+          <p id="statMembers" class="text-2xl font-extrabold text-white mt-2">--</p>
+          <p id="statGuildName" class="text-[11px] text-slate-400 mt-1 truncate">Memuat server...</p>
+        </div>
+
+        <div class="glass-surface rounded-2xl p-5 card-hover">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-400">Kota FiveM Live</span>
+            <div class="p-2 rounded-xl bg-emerald-500/15 text-emerald-400"><i data-lucide="gamepad-2" class="w-4 h-4"></i></div>
+          </div>
+          <p id="statFiveM" class="text-2xl font-extrabold text-white mt-2">-- / --</p>
+          <p id="statFiveMStatus" class="text-[11px] text-slate-400 mt-1">Mengecek server...</p>
+        </div>
+
+        <div class="glass-surface rounded-2xl p-5 card-hover">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-400">Tiket &amp; Whitelist</span>
+            <div class="p-2 rounded-xl bg-sky-500/15 text-sky-400"><i data-lucide="ticket" class="w-4 h-4"></i></div>
+          </div>
+          <p id="statTickets" class="text-2xl font-extrabold text-white mt-2">--</p>
+          <p id="statPendingWL" class="text-[11px] text-slate-400 mt-1">-- menunggu review</p>
+        </div>
+
+        <div class="glass-surface rounded-2xl p-5 card-hover">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-400">Keamanan Honeypot</span>
+            <div class="p-2 rounded-xl bg-rose-500/15 text-rose-400"><i data-lucide="shield-check" class="w-4 h-4"></i></div>
+          </div>
+          <p id="statHoneypot" class="text-2xl font-extrabold text-white mt-2">--</p>
+          <p id="statWarnings" class="text-[11px] text-slate-400 mt-1">-- total peringatan</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <!-- Bot System Health -->
+        <div class="glass-surface rounded-2xl p-5 space-y-4">
+          <h3 class="font-bold text-sm text-white flex items-center gap-2">
+            <i data-lucide="cpu" class="w-4 h-4 text-amber-400"></i> Kesehatan Sistem Bot
+          </h3>
+          <div class="space-y-3 text-xs">
+            <div class="flex justify-between py-2 border-b border-slate-800/70">
+              <span class="text-slate-400">Uptime Bot</span>
+              <span id="botUptime" class="font-bold text-white">--</span>
+            </div>
+            <div class="flex justify-between py-2 border-b border-slate-800/70">
+              <span class="text-slate-400">WebSocket Latency</span>
+              <span id="botPing" class="font-bold text-emerald-400">-- ms</span>
+            </div>
+            <div class="flex justify-between py-2 border-b border-slate-800/70">
+              <span class="text-slate-400">Penggunaan RAM</span>
+              <span id="botRam" class="font-bold text-sky-400">-- MB</span>
+            </div>
+            <div class="flex justify-between py-2">
+              <span class="text-slate-400">Node Lavalink Aktif</span>
+              <span id="botLavalink" class="font-bold text-amber-400">-- / --</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="glass-surface rounded-2xl p-5 lg:col-span-2 space-y-4">
+          <h3 class="font-bold text-sm text-white flex items-center gap-2">
+            <i data-lucide="zap" class="w-4 h-4 text-amber-400"></i> Aksi Cepat Panel
+          </h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <button onclick="switchTab('announcement', 'Announcement')" class="p-4 rounded-2xl bg-slate-900/80 hover:bg-slate-800/90 border border-slate-800 text-left transition group">
+              <div class="flex items-center gap-3">
+                <div class="p-2.5 rounded-xl bg-amber-500/15 text-amber-400 group-hover:scale-110 transition"><i data-lucide="megaphone" class="w-5 h-5"></i></div>
+                <div>
+                  <p class="font-bold text-sm text-white">Buat Pengumuman</p>
+                  <p class="text-[11px] text-slate-400">Embed mewah atau teks polos ke channel</p>
+                </div>
+              </div>
+            </button>
+            <button onclick="switchTab('welcome', 'Welcome & Goodbye')" class="p-4 rounded-2xl bg-slate-900/80 hover:bg-slate-800/90 border border-slate-800 text-left transition group">
+              <div class="flex items-center gap-3">
+                <div class="p-2.5 rounded-xl bg-emerald-500/15 text-emerald-400 group-hover:scale-110 transition"><i data-lucide="image" class="w-5 h-5"></i></div>
+                <div>
+                  <p class="font-bold text-sm text-white">Desain Welcome &amp; Goodbye</p>
+                  <p class="text-[11px] text-slate-400">Atur gambar banner &amp; pesan sambutan</p>
+                </div>
+              </div>
+            </button>
+            <button onclick="switchTab('setup', 'Setup & Konfigurasi')" class="p-4 rounded-2xl bg-slate-900/80 hover:bg-slate-800/90 border border-slate-800 text-left transition group">
+              <div class="flex items-center gap-3">
+                <div class="p-2.5 rounded-xl bg-sky-500/15 text-sky-400 group-hover:scale-110 transition"><i data-lucide="sliders-horizontal" class="w-5 h-5"></i></div>
+                <div>
+                  <p class="font-bold text-sm text-white">Setup Channel &amp; Role</p>
+                  <p class="text-[11px] text-slate-400">Otak-atik seluruh konfigurasi bot</p>
+                </div>
+              </div>
+            </button>
+            <button onclick="switchTab('community', 'Tiket & Whitelist')" class="p-4 rounded-2xl bg-slate-900/80 hover:bg-slate-800/90 border border-slate-800 text-left transition group">
+              <div class="flex items-center gap-3">
+                <div class="p-2.5 rounded-xl bg-purple-500/15 text-purple-400 group-hover:scale-110 transition"><i data-lucide="user-check" class="w-5 h-5"></i></div>
+                <div>
+                  <p class="font-bold text-sm text-white">Review Whitelist IC</p>
+                  <p class="text-[11px] text-slate-400">Terima atau tolak warga baru langsung</p>
+                </div>
+              </div>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: ANNOUNCEMENT STUDIO ==================== -->
+    <section id="tab-announcement" class="tab-section hidden tab-animate">
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+        <!-- Composer Form -->
+        <div class="glass-surface rounded-2xl p-5 sm:p-6 xl:col-span-7 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-800">
+            <h3 class="font-bold text-base text-white flex items-center gap-2">
+              <i data-lucide="megaphone" class="w-4 h-4 text-amber-400"></i> Announcement Studio
+            </h3>
+            <div class="flex items-center bg-slate-950 p-1 rounded-xl border border-slate-800 text-xs font-bold">
+              <button type="button" id="annModeEmbed" onclick="setAnnMode('embed')" class="px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 transition">✨ Embed</button>
+              <button type="button" id="annModePlain" onclick="setAnnMode('plain')" class="px-3 py-1.5 rounded-lg text-slate-400 hover:text-white transition">📝 Teks Polos</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="text-xs font-semibold text-slate-300 block mb-1.5">Channel Tujuan</label>
+              <select id="annChannel" class="input-field"></select>
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-slate-300 block mb-1.5">Mention / Tag</label>
+              <select id="annMention" class="input-field" onchange="renderAnnPreview()">
+                <option value="none">Tanpa Mention</option>
+                <option value="@everyone">@everyone</option>
+                <option value="@here">@here</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="annEmbedFields" class="space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
+              <div class="sm:col-span-3">
+                <label class="text-xs font-semibold text-slate-300 block mb-1.5">Judul Pengumuman (Embed)</label>
+                <input id="annTitle" type="text" class="input-field" placeholder="📢 PENGUMUMAN RESMI WANDER ROLEPLAY" oninput="renderAnnPreview()" />
+              </div>
+              <div>
+                <label class="text-xs font-semibold text-slate-300 block mb-1.5">Warna Garis</label>
+                <input id="annColor" type="color" value="#E67E22" class="w-full h-10 rounded-xl bg-slate-950 border border-slate-800 cursor-pointer p-1" oninput="renderAnnPreview()" />
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label class="text-xs font-semibold text-slate-300 block mb-1.5">Isi Pesan (Bisa Enter / Baris Baru &amp; Markdown Discord)</label>
+            <textarea id="annContent" rows="6" class="input-field" placeholder="Ketik pengumuman lengkap di sini...&#10;Gunakan **tebal**, *miring*, atau baris baru sesuka hati!" oninput="renderAnnPreview()"></textarea>
+          </div>
+
+          <div id="annEmbedMedia" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="text-xs font-semibold text-slate-300 block mb-1.5">URL Gambar Banner Besar (Opsional)</label>
+              <input id="annImage" type="url" class="input-field" placeholder="https://..." oninput="renderAnnPreview()" />
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-slate-300 block mb-1.5">URL Thumbnail Kecil (Opsional)</label>
+              <input id="annThumb" type="url" class="input-field" placeholder="https://..." oninput="renderAnnPreview()" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="text-xs font-semibold text-slate-300 block mb-1.5">Teks Footer</label>
+              <input id="annFooter" type="text" class="input-field" value="Wander Roleplay • Wonderful City" oninput="renderAnnPreview()" />
+            </div>
+          </div>
+
+          <button onclick="sendAnnouncement()" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-sm flex items-center justify-center gap-2 active:scale-[0.99] transition shadow-lg shadow-amber-500/20">
+            <i data-lucide="send" class="w-4 h-4"></i> Kirim Pengumuman ke Discord
+          </button>
+        </div>
+
+        <!-- Live Discord Preview -->
+        <div class="glass-surface rounded-2xl p-5 sm:p-6 xl:col-span-5 space-y-4">
+          <h3 class="font-bold text-sm text-slate-300 flex items-center gap-2">
+            <i data-lucide="eye" class="w-4 h-4 text-sky-400"></i> Live Preview Discord
+          </h3>
+          <div class="bg-[#313338] rounded-2xl p-4 border border-slate-700/50 text-sm">
+            <div class="flex items-center gap-2.5 mb-2">
+              <img id="prevBotAvatar" src="/assets/welcome-wander.jpg" class="w-8 h-8 rounded-full object-cover" />
+              <div class="flex items-center gap-1.5">
+                <span class="font-bold text-white text-sm">Wander Roleplay</span>
+                <span class="bg-[#5865F2] text-white text-[9px] font-bold px-1.5 py-0.5 rounded">APP</span>
+                <span class="text-[11px] text-slate-400">Hari ini</span>
+              </div>
+            </div>
+            <p id="annPrevMention" class="text-[#c9cdfb] text-xs font-semibold mb-1.5 hidden"></p>
+            <div id="annPrevPlain" class="hidden text-slate-200 whitespace-pre-wrap text-sm leading-relaxed"></div>
+            <div id="annPrevEmbed" class="bg-[#2B2D31] rounded-lg p-3.5 border-l-4 border-[#E67E22] space-y-2">
+              <div class="flex justify-between gap-3">
+                <div class="min-w-0 flex-1 space-y-1.5">
+                  <h4 id="annPrevTitle" class="font-bold text-white text-sm">📢 PENGUMUMAN RESMI WANDER ROLEPLAY</h4>
+                  <p id="annPrevDesc" class="text-slate-300 text-xs whitespace-pre-wrap leading-relaxed">Isi pesan pengumuman kamu akan muncul di sini...</p>
+                </div>
+                <img id="annPrevThumbImg" src="" class="hidden w-14 h-14 rounded-lg object-cover shrink-0" />
+              </div>
+              <img id="annPrevBannerImg" src="" class="hidden w-full max-h-48 rounded-lg object-cover mt-2" />
+              <p id="annPrevFooter" class="text-[11px] text-slate-400 pt-1">Wander Roleplay • Wonderful City</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: WELCOME & GOODBYE DESIGNER ==================== -->
+    <section id="tab-welcome" class="tab-section hidden tab-animate space-y-6">
+      <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+
+        <!-- WELCOME CARD DESIGNER -->
+        <div class="glass-surface rounded-2xl p-5 sm:p-6 space-y-4">
+          <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+            <h3 class="font-bold text-base text-white flex items-center gap-2">
+              <i data-lucide="user-plus" class="w-4 h-4 text-emerald-400"></i> Welcome Card (Warga Masuk)
+            </h3>
+            <label class="inline-flex items-center gap-2 cursor-pointer">
+              <input id="welEnabled" type="checkbox" class="w-4 h-4 accent-emerald-500 rounded" />
+              <span class="text-xs font-bold text-emerald-400">Aktif</span>
+            </label>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="text-xs font-semibold text-slate-300 block mb-1">Channel Welcome</label>
+              <select id="welChannel" class="input-field"></select>
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-slate-300 block mb-1">Auto-Role Warga Baru</label>
+              <select id="welRole" class="input-field"></select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+            <div class="sm:col-span-3">
+              <label class="text-xs font-semibold text-slate-300 block mb-1">Judul Embed Welcome</label>
+              <input id="welTitle" type="text" class="input-field" oninput="renderWelcomePreview()" />
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-slate-300 block mb-1">Warna</label>
+              <input id="welColor" type="color" value="#E67E22" class="w-full h-10 rounded-xl bg-slate-950 border border-slate-800 p-1 cursor-pointer" oninput="renderWelcomePreview()" />
+            </div>
+          </div>
+
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+              <label class="text-xs font-semibold text-slate-300">Pesan Sambutan</label>
+              <div class="flex flex-wrap gap-1 text-[10px]">
+                <button type="button" onclick="insertPlaceholder('welMessage', '{user}')" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-amber-500/20 text-amber-300">{user}</button>
+                <button type="button" onclick="insertPlaceholder('welMessage', '{username}')" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-amber-500/20 text-amber-300">{username}</button>
+                <button type="button" onclick="insertPlaceholder('welMessage', '{memberCount}')" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-amber-500/20 text-amber-300">{memberCount}</button>
+              </div>
+            </div>
+            <textarea id="welMessage" rows="4" class="input-field" oninput="renderWelcomePreview()"></textarea>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-xs font-semibold text-slate-300">Gambar Banner Welcome</label>
+              <button type="button" onclick="usePresetBanner('welcome')" class="text-[11px] font-semibold text-amber-400 hover:underline">Pakai Banner Wander RP</button>
+            </div>
+            <input id="welImage" type="text" class="input-field" placeholder="/assets/welcome-wander.jpg atau https://..." oninput="renderWelcomePreview()" />
+          </div>
+
+          <!-- Visual Preview -->
+          <div class="bg-[#313338] rounded-xl p-3.5 border border-slate-700/50">
+            <div id="welPrevBox" class="bg-[#2B2D31] rounded-lg p-3 border-l-4 border-[#E67E22] space-y-2">
+              <p id="welPrevTitle" class="font-bold text-white text-xs"></p>
+              <p id="welPrevMsg" class="text-slate-300 text-[11px] whitespace-pre-wrap"></p>
+              <img id="welPrevImg" src="/assets/welcome-wander.jpg" class="w-full h-36 object-cover rounded-lg mt-2" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 pt-1">
+            <button onclick="saveWelcomeGoodbye('welcome')" class="py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold text-xs flex items-center justify-center gap-1.5 transition">
+              <i data-lucide="save" class="w-4 h-4"></i> Simpan Welcome
+            </button>
+            <button onclick="testWelcomeGoodbye('welcome')" class="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition">
+              <i data-lucide="send" class="w-4 h-4"></i> Test ke Discord
+            </button>
+          </div>
+        </div>
+
+        <!-- GOODBYE CARD DESIGNER -->
+        <div class="glass-surface rounded-2xl p-5 sm:p-6 space-y-4">
+          <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+            <h3 class="font-bold text-base text-white flex items-center gap-2">
+              <i data-lucide="user-minus" class="w-4 h-4 text-rose-400"></i> Goodbye Card (Warga Keluar)
+            </h3>
+            <label class="inline-flex items-center gap-2 cursor-pointer">
+              <input id="gbEnabled" type="checkbox" class="w-4 h-4 accent-rose-500 rounded" />
+              <span class="text-xs font-bold text-rose-400">Aktif</span>
+            </label>
+          </div>
+
+          <div>
+            <label class="text-xs font-semibold text-slate-300 block mb-1">Channel Goodbye</label>
+            <select id="gbChannel" class="input-field"></select>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+            <div class="sm:col-span-3">
+              <label class="text-xs font-semibold text-slate-300 block mb-1">Judul Embed Goodbye</label>
+              <input id="gbTitle" type="text" class="input-field" oninput="renderGoodbyePreview()" />
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-slate-300 block mb-1">Warna</label>
+              <input id="gbColor" type="color" value="#E74C3C" class="w-full h-10 rounded-xl bg-slate-950 border border-slate-800 p-1 cursor-pointer" oninput="renderGoodbyePreview()" />
+            </div>
+          </div>
+
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+              <label class="text-xs font-semibold text-slate-300">Pesan Perpisahan</label>
+              <div class="flex flex-wrap gap-1 text-[10px]">
+                <button type="button" onclick="insertPlaceholder('gbMessage', '{username}')" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-rose-500/20 text-rose-300">{username}</button>
+                <button type="button" onclick="insertPlaceholder('gbMessage', '{server}')" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-rose-500/20 text-rose-300">{server}</button>
+                <button type="button" onclick="insertPlaceholder('gbMessage', '{memberCount}')" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-rose-500/20 text-rose-300">{memberCount}</button>
+              </div>
+            </div>
+            <textarea id="gbMessage" rows="4" class="input-field" oninput="renderGoodbyePreview()"></textarea>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-xs font-semibold text-slate-300">Gambar Banner Goodbye</label>
+              <button type="button" onclick="usePresetBanner('goodbye')" class="text-[11px] font-semibold text-amber-400 hover:underline">Pakai Banner Wander RP</button>
+            </div>
+            <input id="gbImage" type="text" class="input-field" placeholder="/assets/goodbye-wander.jpg atau https://..." oninput="renderGoodbyePreview()" />
+          </div>
+
+          <!-- Visual Preview -->
+          <div class="bg-[#313338] rounded-xl p-3.5 border border-slate-700/50">
+            <div id="gbPrevBox" class="bg-[#2B2D31] rounded-lg p-3 border-l-4 border-[#E74C3C] space-y-2">
+              <p id="gbPrevTitle" class="font-bold text-white text-xs"></p>
+              <p id="gbPrevMsg" class="text-slate-300 text-[11px] whitespace-pre-wrap"></p>
+              <img id="gbPrevImg" src="/assets/goodbye-wander.jpg" class="w-full h-36 object-cover rounded-lg mt-2" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 pt-1">
+            <button onclick="saveWelcomeGoodbye('goodbye')" class="py-2.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition">
+              <i data-lucide="save" class="w-4 h-4"></i> Simpan Goodbye
+            </button>
+            <button onclick="testWelcomeGoodbye('goodbye')" class="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition">
+              <i data-lucide="send" class="w-4 h-4"></i> Test ke Discord
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: SETUP & KONFIGURASI ==================== -->
+    <section id="tab-setup" class="tab-section hidden tab-animate space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Channels & Roles -->
+        <div class="glass-surface rounded-2xl p-5 sm:p-6 space-y-4">
+          <h3 class="font-bold text-base text-white flex items-center gap-2 pb-3 border-b border-slate-800">
+            <i data-lucide="settings-2" class="w-4 h-4 text-amber-400"></i> Setup Channel &amp; Role Server
+          </h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label class="text-xs font-semibold text-slate-300 block mb-1">Admin Role</label>
+              <select id="cfgAdminRole" class="input-field"></select>
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-slate-300 block mb-1">Moderator Role</label>
+              <select id="cfgModRole" class="input-field"></select>
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-slate-300 block mb-1">Citizen / Warga Role</label>
+              <select id="cfgCitizenRole" class="input-field"></select>
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-slate-300 block mb-1">Mod-Logs Channel</label>
+              <select id="cfgModLogs" class="input-field"></select>
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-slate-300 block mb-1">Kategori Tiket</label>
+              <select id="cfgTicketCat" class="input-field"></select>
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-slate-300 block mb-1">Ticket-Logs Channel</label>
+              <select id="cfgTicketLogs" class="input-field"></select>
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-slate-300 block mb-1">Kotak Saran Channel</label>
+              <select id="cfgSuggestCh" class="input-field"></select>
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-slate-300 block mb-1">Whitelist Review Channel</label>
+              <select id="cfgWlCh" class="input-field"></select>
+            </div>
+          </div>
+
+          <button onclick="saveGeneralSetup()" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-sm flex items-center justify-center gap-2 transition">
+            <i data-lucide="save" class="w-4 h-4"></i> Simpan Konfigurasi Channel &amp; Role
+          </button>
+        </div>
+
+        <!-- Security, FiveM & Reset -->
+        <div class="space-y-6">
+          <div class="glass-surface rounded-2xl p-5 sm:p-6 space-y-4">
+            <h3 class="font-bold text-base text-white flex items-center gap-2 pb-3 border-b border-slate-800">
+              <i data-lucide="shield" class="w-4 h-4 text-rose-400"></i> Keamanan Honeypot &amp; Anti-Invite
+            </h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="text-xs font-semibold text-slate-300 block mb-1">Channel Jebakan Honeypot</label>
+                <select id="cfgHoneypotCh" class="input-field"></select>
+              </div>
+              <div>
+                <label class="text-xs font-semibold text-slate-300 block mb-1">Tindakan Otomatis</label>
+                <select id="cfgHoneypotAction" class="input-field">
+                  <option value="ban">🔨 Ban Permanen + Hapus Pesan</option>
+                  <option value="kick">👢 Kick dari Server</option>
+                  <option value="timeout">🔇 Timeout 24 Jam</option>
+                </select>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-5 pt-1">
+              <label class="inline-flex items-center gap-2 cursor-pointer">
+                <input id="cfgHoneypotEnabled" type="checkbox" class="w-4 h-4 accent-amber-500" />
+                <span class="text-xs font-semibold text-slate-200">Aktifkan Honeypot Trap</span>
+              </label>
+              <label class="inline-flex items-center gap-2 cursor-pointer">
+                <input id="cfgAntiInvite" type="checkbox" class="w-4 h-4 accent-amber-500" />
+                <span class="text-xs font-semibold text-slate-200">Aktifkan Anti-Invite Link</span>
+              </label>
+            </div>
+            <button onclick="saveSecuritySetup()" class="w-full py-2.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-bold text-xs flex items-center justify-center gap-2 transition">
+              <i data-lucide="shield-check" class="w-4 h-4"></i> Simpan Pengaturan Keamanan
+            </button>
+          </div>
+
+          <div class="glass-surface rounded-2xl p-5 sm:p-6 space-y-4">
+            <h3 class="font-bold text-base text-white flex items-center gap-2 pb-3 border-b border-slate-800">
+              <i data-lucide="server" class="w-4 h-4 text-emerald-400"></i> Pengaturan Server FiveM
+            </h3>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div class="sm:col-span-2">
+                <label class="text-xs font-semibold text-slate-300 block mb-1">IP Server FiveM</label>
+                <input id="cfgFiveMIp" type="text" class="input-field" />
+              </div>
+              <div>
+                <label class="text-xs font-semibold text-slate-300 block mb-1">Port</label>
+                <input id="cfgFiveMPort" type="number" class="input-field" />
+              </div>
+              <div class="sm:col-span-3">
+                <label class="text-xs font-semibold text-slate-300 block mb-1">Link Connect (CFX)</label>
+                <input id="cfgCfxConnect" type="text" class="input-field" />
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="saveFiveM()" class="flex-1 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold text-xs transition">Simpan FiveM</button>
+              <button onclick="resetSettings('channels')" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-rose-500/20 text-rose-300 font-bold text-xs transition">Reset Channels</button>
+              <button onclick="resetSettings('roles')" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-rose-500/20 text-rose-300 font-bold text-xs transition">Reset Roles</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: MODERATION & HONEYPOT ==================== -->
+    <section id="tab-moderation" class="tab-section hidden tab-animate space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="glass-surface rounded-2xl p-5 space-y-4">
+          <h3 class="font-bold text-base text-white flex items-center gap-2">
+            <i data-lucide="alert-octagon" class="w-4 h-4 text-amber-400"></i> Riwayat Peringatan (Warnings)
+          </h3>
+          <div id="warningsList" class="space-y-2.5 max-h-[460px] overflow-y-auto custom-scroll"></div>
+        </div>
+        <div class="glass-surface rounded-2xl p-5 space-y-4">
+          <h3 class="font-bold text-base text-white flex items-center gap-2">
+            <i data-lucide="bug" class="w-4 h-4 text-rose-400"></i> Tangkapan Honeypot Anti-Raid
+          </h3>
+          <div id="honeypotList" class="space-y-2.5 max-h-[460px] overflow-y-auto custom-scroll"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 6: COMMUNITY (TICKETS & WHITELIST) ==================== -->
+    <section id="tab-community" class="tab-section hidden tab-animate space-y-6">
+      <div class="glass-surface rounded-2xl p-5 space-y-4">
+        <h3 class="font-bold text-base text-white flex items-center gap-2">
+          <i data-lucide="id-card" class="w-4 h-4 text-emerald-400"></i> Antrean Pendaftaran Whitelist IC
+        </h3>
+        <div id="whitelistList" class="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-[420px] overflow-y-auto custom-scroll"></div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="glass-surface rounded-2xl p-5 space-y-4">
+          <h3 class="font-bold text-base text-white flex items-center gap-2">
+            <i data-lucide="ticket" class="w-4 h-4 text-sky-400"></i> Log Tiket Support
+          </h3>
+          <div id="ticketsList" class="space-y-2.5 max-h-[360px] overflow-y-auto custom-scroll"></div>
+        </div>
+        <div class="glass-surface rounded-2xl p-5 space-y-4">
+          <h3 class="font-bold text-base text-white flex items-center gap-2">
+            <i data-lucide="lightbulb" class="w-4 h-4 text-amber-400"></i> Kotak Saran Warga
+          </h3>
+          <div id="suggestionsList" class="space-y-2.5 max-h-[360px] overflow-y-auto custom-scroll"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 7: GIVEAWAY & POLLING ==================== -->
+    <section id="tab-events" class="tab-section hidden tab-animate space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="glass-surface rounded-2xl p-5 space-y-4">
+          <h3 class="font-bold text-base text-white flex items-center gap-2">
+            <i data-lucide="gift" class="w-4 h-4 text-amber-400"></i> Daftar Giveaway
+          </h3>
+          <div id="giveawaysList" class="space-y-2.5 max-h-[460px] overflow-y-auto custom-scroll"></div>
+        </div>
+        <div class="glass-surface rounded-2xl p-5 space-y-4">
+          <h3 class="font-bold text-base text-white flex items-center gap-2">
+            <i data-lucide="bar-chart-3" class="w-4 h-4 text-sky-400"></i> Daftar Polling Warga
+          </h3>
+          <div id="pollsList" class="space-y-2.5 max-h-[460px] overflow-y-auto custom-scroll"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 8: MUSIC & LAVALINK ==================== -->
+    <section id="tab-music" class="tab-section hidden tab-animate space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="glass-surface rounded-2xl p-5 sm:p-6 space-y-4">
+          <h3 class="font-bold text-base text-white flex items-center gap-2">
+            <i data-lucide="disc-3" class="w-4 h-4 text-purple-400"></i> Pemutar Musik Live
+          </h3>
+          <div id="musicPlayerCard" class="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-4">
+            <div class="flex items-center gap-3.5">
+              <img id="musicArt" src="/assets/welcome-wander.jpg" class="w-16 h-16 rounded-xl object-cover ring-2 ring-purple-500/40" />
+              <div class="min-w-0 flex-1">
+                <p id="musicTitle" class="font-bold text-sm text-white truncate">Tidak ada musik diputar</p>
+                <p id="musicAuthor" class="text-xs text-slate-400 truncate">Gunakan /music play di Discord</p>
+                <p id="musicMeta" class="text-[11px] text-purple-400 font-semibold mt-1">Volume: --% | Antrean: 0</p>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="musicControl('pause')" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold">⏸️ Pause</button>
+              <button onclick="musicControl('resume')" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold">▶️ Resume</button>
+              <button onclick="musicControl('skip')" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold">⏭️ Skip</button>
+              <button onclick="musicControl('stop')" class="px-3 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 text-xs font-bold">⏹️ Stop</button>
+              <button onclick="musicControl('autoplay')" class="px-3 py-2 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 text-purple-300 text-xs font-bold">📻 Autoplay</button>
+              <button onclick="musicControl('247')" class="px-3 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 text-xs font-bold">⏰ 24/7</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="glass-surface rounded-2xl p-5 sm:p-6 space-y-4">
+          <h3 class="font-bold text-base text-white flex items-center gap-2">
+            <i data-lucide="network" class="w-4 h-4 text-emerald-400"></i> Cluster Node Lavalink v4
+          </h3>
+          <div id="lavalinkNodesList" class="space-y-2.5 max-h-[360px] overflow-y-auto custom-scroll"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 9: ACCESS & WHITELIST PANEL ==================== -->
+    <section id="tab-access" class="tab-section hidden tab-animate space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="glass-surface rounded-2xl p-5 sm:p-6 space-y-4">
+          <h3 class="font-bold text-base text-white flex items-center gap-2">
+            <i data-lucide="user-plus" class="w-4 h-4 text-amber-400"></i> Tambah User ke Whitelist Panel
+          </h3>
+          <p class="text-xs text-slate-400 leading-relaxed">
+            Secara default, hanya <b>Server Owner</b> dan role <b>Administrator</b> yang bisa login. Tambahkan User ID Discord di sini jika ingin memberi akses panel ke staff tertentu tanpa memberi role Administrator di Discord.
+          </p>
+          <div class="space-y-3">
+            <div>
+              <label class="text-xs font-semibold text-slate-300 block mb-1">Discord User ID</label>
+              <input id="wlAddUserId" type="text" class="input-field font-mono" placeholder="Contoh: 123456789012345678" />
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-slate-300 block mb-1">Catatan / Jabatan Staff (Opsional)</label>
+              <input id="wlAddNote" type="text" class="input-field" placeholder="Contoh: Head Moderator" />
+            </div>
+            <button onclick="addWhitelistUser()" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-xs transition">
+              + Tambahkan ke Whitelist Panel
+            </button>
+          </div>
+        </div>
+
+        <div class="glass-surface rounded-2xl p-5 sm:p-6 space-y-4">
+          <h3 class="font-bold text-base text-white flex items-center gap-2">
+            <i data-lucide="shield-check" class="w-4 h-4 text-emerald-400"></i> Daftar User Whitelist Aktif
+          </h3>
+          <div id="panelWhitelistList" class="space-y-2.5 max-h-[360px] overflow-y-auto custom-scroll"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    let currentGuildId = '';
+    let overviewData = null;
+    let annMode = 'embed';
+
+    function showToast(msg, type = 'success') {
+      const box = document.getElementById('toastBox');
+      const el = document.createElement('div');
+      const colors = type === 'error'
+        ? 'bg-rose-950/90 border-rose-500/40 text-rose-200'
+        : 'bg-emerald-950/90 border-emerald-500/40 text-emerald-200';
+      el.className = `pointer-events-auto p-3.5 rounded-2xl border backdrop-blur-md shadow-xl text-xs font-semibold flex items-center gap-2.5 tab-animate ${colors}`;
+      el.innerHTML = `<i data-lucide="${type === 'error' ? 'x-circle' : 'check-circle-2'}" class="w-4 h-4 shrink-0"></i><span>${escapeHtml(msg)}</span>`;
+      box.appendChild(el);
+      lucide.createIcons();
+      setTimeout(() => el.remove(), 3800);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    function formatUptime(ms) {
+      const s = Math.floor(ms / 1000);
+      const d = Math.floor(s / 86400);
+      const h = Math.floor((s % 86400) / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      return `${d}h ${h}j ${m}m`;
+    }
+
+    function toggleSidebar(open) {
+      const sb = document.getElementById('sidebar');
+      const bd = document.getElementById('sidebarBackdrop');
+      if (open) {
+        sb.classList.remove('-translate-x-full');
+        bd.classList.remove('hidden');
+      } else {
+        sb.classList.add('-translate-x-full');
+        bd.classList.add('hidden');
+      }
+    }
+
+    function switchTab(tabId, label) {
+      document.querySelectorAll('.tab-section').forEach(el => el.classList.add('hidden'));
+      const target = document.getElementById('tab-' + tabId);
+      if (target) target.classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === tabId);
+      });
+
+      document.getElementById('pageTitle').textContent = label;
+      document.getElementById('mobileTabLabel').textContent = label;
+      toggleSidebar(false);
+
+      if (tabId === 'moderation') loadModeration();
+      if (tabId === 'community' || tabId === 'events') loadCommunity();
+      if (tabId === 'access') loadAccess();
+    }
+
+    async function api(url, options = {}) {
+      const res = await fetch(url, {
+        ...options,
+        headers: { 'Content-Type': 'application/json', ...(options.headers || {}) }
+      });
+      if (res.status === 401 || res.status === 403) {
+        window.location.href = '/';
+        throw new Error('Unauthorized');
+      }
+      const data = await res.json();
+      if (!res.ok || data.ok === false) throw new Error(data.error || 'Terjadi kesalahan');
+      return data;
+    }
+
+    function populateSelect(id, items, selectedVal, emptyLabel = '-- Pilih --', prefix = '#') {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.innerHTML = `<option value="">${emptyLabel}</option>` +
+        items.map(i => `<option value="${i.id}" ${i.id === selectedVal ? 'selected' : ''}>${prefix}${escapeHtml(i.name)}</option>`).join('');
+    }
+
+    async function initDashboard() {
+      try {
+        const auth = await fetch('/api/auth/me').then(r => r.json());
+        if (!auth.authenticated || !auth.authorized) {
+          window.location.href = '/';
+          return;
+        }
+
+        document.getElementById('userAvatar').src = auth.user.avatar;
+        document.getElementById('userName').textContent = auth.user.globalName || auth.user.username;
+        document.getElementById('userRoleBadge').textContent = auth.roleLabel || 'Administrator';
+
+        const gSel = document.getElementById('guildSelect');
+        gSel.innerHTML = (auth.guilds || []).map(g => `<option value="${g.id}">${escapeHtml(g.name)}</option>`).join('');
+        currentGuildId = auth.guilds?.[0]?.id || '';
+
+        await refreshAll(false);
+        lucide.createIcons();
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    async function onGuildChange() {
+      currentGuildId = document.getElementById('guildSelect').value;
+      await refreshAll(true);
+    }
+
+    async function refreshAll(notify = false) {
+      try {
+        const q = currentGuildId ? `?guildId=${encodeURIComponent(currentGuildId)}` : '';
+        const data = await api('/api/dashboard/overview' + q);
+        overviewData = data;
+        currentGuildId = data.guild.id;
+
+        // Bot & Header
+        if (data.bot.avatar) {
+          document.getElementById('botAvatar').src = data.bot.avatar;
+          document.getElementById('mobileBotAvatar').src = data.bot.avatar;
+          document.getElementById('prevBotAvatar').src = data.bot.avatar;
+        }
+        document.getElementById('livePingBadge').innerHTML = `<i data-lucide="wifi" class="w-3.5 h-3.5"></i> <span>${data.bot.ping} ms</span>`;
+        document.getElementById('botUptime').textContent = formatUptime(data.bot.uptimeMs);
+        document.getElementById('botPing').textContent = `${data.bot.ping} ms`;
+        document.getElementById('botRam').textContent = `${data.bot.ramMb} MB`;
+
+        const connectedNodes = (data.music.nodes || []).filter(n => n.connected).length;
+        document.getElementById('botLavalink').textContent = `${connectedNodes} / ${data.music.nodes.length}`;
+
+        // KPI Stats
+        document.getElementById('statMembers').textContent = data.guild.memberCount.toLocaleString('id-ID');
+        document.getElementById('statGuildName').textContent = data.guild.name;
+        document.getElementById('statFiveM').textContent = data.fivem.online ? `${data.fivem.players} / ${data.fivem.maxPlayers}` : 'Offline';
+        document.getElementById('statFiveMStatus').textContent = data.fivem.online ? `🟢 Online • ${data.fivem.cfxConnect}` : `🔴 Offline • ${data.fivem.ip}:${data.fivem.port}`;
+        document.getElementById('statTickets').textContent = `${data.stats.openTickets} Terbuka`;
+        document.getElementById('statPendingWL').textContent = `${data.stats.pendingWhitelist} whitelist menunggu`;
+        document.getElementById('statHoneypot').textContent = `${data.stats.honeypotCatches} Terdeteksi`;
+        document.getElementById('statWarnings').textContent = `${data.stats.totalWarnings} total peringatan`;
+
+        // Channels & Roles Selects
+        const chs = data.guild.textChannels || [];
+        const cats = data.guild.categories || [];
+        const roles = data.guild.roles || [];
+        const s = data.settings;
+
+        populateSelect('annChannel', chs, '', '-- Pilih Channel Target --', '#');
+        const annMention = document.getElementById('annMention');
+        annMention.innerHTML = `<option value="none">Tanpa Mention</option><option value="@everyone">@everyone</option><option value="@here">@here</option>` +
+          roles.map(r => `<option value="${r.id}">@${escapeHtml(r.name)}</option>`).join('');
+
+        // Welcome & Goodbye
+        document.getElementById('welEnabled').checked = s.welcome_enabled;
+        populateSelect('welChannel', chs, s.welcome_channel_id, '-- Pilih Channel Welcome --', '#');
+        populateSelect('welRole', roles, s.welcome_role_id, '-- Tidak Ada Auto Role --', '@');
+        document.getElementById('welTitle').value = s.welcome_title || '';
+        document.getElementById('welMessage').value = s.welcome_message || '';
+        document.getElementById('welImage').value = s.welcome_image_url || '';
+        document.getElementById('welColor').value = s.welcome_color || '#E67E22';
+        renderWelcomePreview();
+
+        document.getElementById('gbEnabled').checked = s.goodbye_enabled;
+        populateSelect('gbChannel', chs, s.goodbye_channel_id, '-- Pilih Channel Goodbye --', '#');
+        document.getElementById('gbTitle').value = s.goodbye_title || '';
+        document.getElementById('gbMessage').value = s.goodbye_message || '';
+        document.getElementById('gbImage').value = s.goodbye_image_url || '';
+        document.getElementById('gbColor').value = s.goodbye_color || '#E74C3C';
+        renderGoodbyePreview();
+
+        // Setup
+        populateSelect('cfgAdminRole', roles, s.admin_role_id, '-- Default Admin --', '@');
+        populateSelect('cfgModRole', roles, s.mod_role_id, '-- Pilih Mod Role --', '@');
+        populateSelect('cfgCitizenRole', roles, s.citizen_role_id, '-- Pilih Citizen Role --', '@');
+        populateSelect('cfgModLogs', chs, s.mod_logs_channel_id, '-- Pilih Mod-Logs --', '#');
+        populateSelect('cfgTicketCat', cats, s.ticket_category_id, '-- Pilih Kategori --', '📁 ');
+        populateSelect('cfgTicketLogs', chs, s.ticket_logs_channel_id, '-- Pilih Ticket-Logs --', '#');
+        populateSelect('cfgSuggestCh', chs, s.suggestion_channel_id, '-- Pilih Saran Channel --', '#');
+        populateSelect('cfgWlCh', chs, s.whitelist_log_channel_id, '-- Pilih Whitelist Log --', '#');
+        populateSelect('cfgHoneypotCh', chs, s.honeypot_channel_id, '-- Pilih Honeypot Trap --', '#');
+        document.getElementById('cfgHoneypotAction').value = s.honeypot_action || 'ban';
+        document.getElementById('cfgHoneypotEnabled').checked = s.honeypot_enabled;
+        document.getElementById('cfgAntiInvite').checked = s.anti_invite_enabled;
+        document.getElementById('cfgFiveMIp').value = data.fivem.ip;
+        document.getElementById('cfgFiveMPort').value = data.fivem.port;
+        document.getElementById('cfgCfxConnect').value = data.fivem.cfxConnect;
+
+        // Music & Lavalink
+        const m = data.music;
+        if (m.currentTrack) {
+          document.getElementById('musicTitle').textContent = m.currentTrack.title;
+          document.getElementById('musicAuthor').textContent = m.currentTrack.author || 'Unknown Artist';
+          document.getElementById('musicMeta').textContent = `Volume: ${m.volume}% | Antrean: ${m.queueLength} | Autoplay: ${m.autoplay ? 'ON' : 'OFF'} | 24/7: ${m.twentyFourSeven ? 'ON' : 'OFF'}`;
+          if (m.currentTrack.artworkUrl) document.getElementById('musicArt').src = m.currentTrack.artworkUrl;
+        } else {
+          document.getElementById('musicTitle').textContent = 'Tidak ada musik diputar';
+          document.getElementById('musicAuthor').textContent = 'Gunakan /music play di Discord';
+          document.getElementById('musicMeta').textContent = `Volume: ${m.volume}% | Antrean: 0`;
+        }
+
+        document.getElementById('lavalinkNodesList').innerHTML = (m.nodes || []).map(n => `
+          <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800 flex items-center justify-between text-xs">
+            <div>
+              <p class="font-bold text-white">${escapeHtml(n.id)}</p>
+              <p class="text-[11px] text-slate-400">${escapeHtml(n.host)}</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-full font-bold text-[11px] ${n.connected ? 'bg-emerald-500/15 text-emerald-400' : 'bg-rose-500/15 text-rose-400'}">
+              ${n.connected ? '🟢 Connected' : '🔴 Disconnected'}
+            </span>
+          </div>
+        `).join('');
+
+        lucide.createIcons();
+        if (notify) showToast('Data panel berhasil diperbarui!');
+      } catch (err) {
+        if (notify) showToast(err.message, 'error');
+      }
+    }
+
+    // ==================== ANNOUNCEMENT STUDIO ====================
+    function setAnnMode(mode) {
+      annMode = mode;
+      const isEmbed = mode === 'embed';
+      document.getElementById('annModeEmbed').className = isEmbed ? 'px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 transition' : 'px-3 py-1.5 rounded-lg text-slate-400 hover:text-white transition';
+      document.getElementById('annModePlain').className = !isEmbed ? 'px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 transition' : 'px-3 py-1.5 rounded-lg text-slate-400 hover:text-white transition';
+      document.getElementById('annEmbedFields').classList.toggle('hidden', !isEmbed);
+      document.getElementById('annEmbedMedia').classList.toggle('hidden', !isEmbed);
+      renderAnnPreview();
+    }
+
+    function renderAnnPreview() {
+      const mention = document.getElementById('annMention').value;
+      const mEl = document.getElementById('annPrevMention');
+      if (mention && mention !== 'none') {
+        mEl.textContent = mention.startsWith('@') ? mention : '@Role';
+        mEl.classList.remove('hidden');
+      } else {
+        mEl.classList.add('hidden');
+      }
+
+      const content = document.getElementById('annContent').value || 'Isi pesan pengumuman kamu akan muncul di sini...';
+      if (annMode === 'plain') {
+        document.getElementById('annPrevEmbed').classList.add('hidden');
+        const pEl = document.getElementById('annPrevPlain');
+        pEl.textContent = content;
+        pEl.classList.remove('hidden');
+        return;
+      }
+
+      document.getElementById('annPrevPlain').classList.add('hidden');
+      const emb = document.getElementById('annPrevEmbed');
+      emb.classList.remove('hidden');
+      emb.style.borderLeftColor = document.getElementById('annColor').value || '#E67E22';
+      document.getElementById('annPrevTitle').textContent = document.getElementById('annTitle').value || '📢 PENGUMUMAN RESMI WANDER ROLEPLAY';
+      document.getElementById('annPrevDesc').textContent = content;
+      document.getElementById('annPrevFooter').textContent = document.getElementById('annFooter').value || 'Wander Roleplay • Wonderful City';
+
+      const img = document.getElementById('annImage').value.trim();
+      const bImg = document.getElementById('annPrevBannerImg');
+      if (img) { bImg.src = img; bImg.classList.remove('hidden'); } else { bImg.classList.add('hidden'); }
+
+      const thumb = document.getElementById('annThumb').value.trim();
+      const tImg = document.getElementById('annPrevThumbImg');
+      if (thumb) { tImg.src = thumb; tImg.classList.remove('hidden'); } else { tImg.classList.add('hidden'); }
+    }
+
+    async function sendAnnouncement() {
+      try {
+        const res = await api('/api/dashboard/announcement', {
+          method: 'POST',
+          body: JSON.stringify({
+            guildId: currentGuildId,
+            channelId: document.getElementById('annChannel').value,
+            mode: annMode,
+            mention: document.getElementById('annMention').value,
+            title: document.getElementById('annTitle').value,
+            color: document.getElementById('annColor').value,
+            content: document.getElementById('annContent').value,
+            imageUrl: document.getElementById('annImage').value,
+            thumbnailUrl: document.getElementById('annThumb').value,
+            footerText: document.getElementById('annFooter').value
+          })
+        });
+        showToast(res.message);
+      } catch (e) { showToast(e.message, 'error'); }
+    }
+
+    // ==================== WELCOME & GOODBYE ====================
+    function insertPlaceholder(targetId, token) {
+      const el = document.getElementById(targetId);
+      const start = el.selectionStart || el.value.length;
+      el.value = el.value.slice(0, start) + token + el.value.slice(el.selectionEnd || start);
+      el.focus();
+      if (targetId === 'welMessage') renderWelcomePreview();
+      else renderGoodbyePreview();
+    }
+
+    function usePresetBanner(type) {
+      if (type === 'welcome') {
+        document.getElementById('welImage').value = '/assets/welcome-wander.jpg';
+        renderWelcomePreview();
+      } else {
+        document.getElementById('gbImage').value = '/assets/goodbye-wander.jpg';
+        renderGoodbyePreview();
+      }
+    }
+
+    function renderWelcomePreview() {
+      document.getElementById('welPrevBox').style.borderLeftColor = document.getElementById('welColor').value || '#E67E22';
+      document.getElementById('welPrevTitle').textContent = document.getElementById('welTitle').value || 'SELAMAT DATANG DI WANDER ROLEPLAY';
+      document.getElementById('welPrevMsg').textContent = (document.getElementById('welMessage').value || '')
+        .replace(/{user}/g, '@WargaBaru')
+        .replace(/{username}/g, 'WargaBaru')
+        .replace(/{server}/g, 'Wander Roleplay')
+        .replace(/{memberCount}/g, '125');
+      const img = document.getElementById('welImage').value.trim();
+      const prevImg = document.getElementById('welPrevImg');
+      if (img) { prevImg.src = img; prevImg.classList.remove('hidden'); } else { prevImg.classList.add('hidden'); }
+    }
+
+    function renderGoodbyePreview() {
+      document.getElementById('gbPrevBox').style.borderLeftColor = document.getElementById('gbColor').value || '#E74C3C';
+      document.getElementById('gbPrevTitle').textContent = document.getElementById('gbTitle').value || 'WARGA KELUAR DARI KOTA';
+      document.getElementById('gbPrevMsg').textContent = (document.getElementById('gbMessage').value || '')
+        .replace(/{user}/g, '@WargaLama')
+        .replace(/{username}/g, 'WargaLama')
+        .replace(/{server}/g, 'Wander Roleplay')
+        .replace(/{memberCount}/g, '124');
+      const img = document.getElementById('gbImage').value.trim();
+      const prevImg = document.getElementById('gbPrevImg');
+      if (img) { prevImg.src = img; prevImg.classList.remove('hidden'); } else { prevImg.classList.add('hidden'); }
+    }
+
+    async function saveWelcomeGoodbye(type) {
+      try {
+        const payload = type === 'welcome' ? {
+          guildId: currentGuildId,
+          welcome_enabled: document.getElementById('welEnabled').checked,
+          welcome_channel_id: document.getElementById('welChannel').value,
+          welcome_role_id: document.getElementById('welRole').value,
+          welcome_title: document.getElementById('welTitle').value,
+          welcome_message: document.getElementById('welMessage').value,
+          welcome_image_url: document.getElementById('welImage').value,
+          welcome_color: document.getElementById('welColor').value
+        } : {
+          guildId: currentGuildId,
+          goodbye_enabled: document.getElementById('gbEnabled').checked,
+          goodbye_channel_id: document.getElementById('gbChannel').value,
+          goodbye_title: document.getElementById('gbTitle').value,
+          goodbye_message: document.getElementById('gbMessage').value,
+          goodbye_image_url: document.getElementById('gbImage').value,
+          goodbye_color: document.getElementById('gbColor').value
+        };
+        const res = await api('/api/dashboard/settings', { method: 'POST', body: JSON.stringify(payload) });
+        showToast(res.message);
+      } catch (e) { showToast(e.message, 'error'); }
+    }
+
+    async function testWelcomeGoodbye(type) {
+      try {
+        const payload = type === 'welcome' ? {
+          channelId: document.getElementById('welChannel').value,
+          title: document.getElementById('welTitle').value,
+          message: document.getElementById('welMessage').value,
+          imageUrl: document.getElementById('welImage').value,
+          color: document.getElementById('welColor').value
+        } : {
+          channelId: document.getElementById('gbChannel').value,
+          title: document.getElementById('gbTitle').value,
+          message: document.getElementById('gbMessage').value,
+          imageUrl: document.getElementById('gbImage').value,
+          color: document.getElementById('gbColor').value
+        };
+        const res = await api(`/api/dashboard/${type}/test`, { method: 'POST', body: JSON.stringify(payload) });
+        showToast(res.message);
+      } catch (e) { showToast(e.message, 'error'); }
+    }
+
+    // ==================== SETUP & CONFIG ====================
+    async function saveGeneralSetup() {
+      try {
+        const res = await api('/api/dashboard/settings', {
+          method: 'POST',
+          body: JSON.stringify({
+            guildId: currentGuildId,
+            admin_role_id: document.getElementById('cfgAdminRole').value,
+            mod_role_id: document.getElementById('cfgModRole').value,
+            citizen_role_id: document.getElementById('cfgCitizenRole').value,
+            mod_logs_channel_id: document.getElementById('cfgModLogs').value,
+            ticket_category_id: document.getElementById('cfgTicketCat').value,
+            ticket_logs_channel_id: document.getElementById('cfgTicketLogs').value,
+            suggestion_channel_id: document.getElementById('cfgSuggestCh').value,
+            whitelist_log_channel_id: document.getElementById('cfgWlCh').value
+          })
+        });
+        showToast(res.message);
+      } catch (e) { showToast(e.message, 'error'); }
+    }
+
+    async function saveSecuritySetup() {
+      try {
+        const res = await api('/api/dashboard/settings', {
+          method: 'POST',
+          body: JSON.stringify({
+            guildId: currentGuildId,
+            honeypot_channel_id: document.getElementById('cfgHoneypotCh').value,
+            honeypot_action: document.getElementById('cfgHoneypotAction').value,
+            honeypot_enabled: document.getElementById('cfgHoneypotEnabled').checked,
+            anti_invite_enabled: document.getElementById('cfgAntiInvite').checked
+          })
+        });
+        showToast(res.message);
+      } catch (e) { showToast(e.message, 'error'); }
+    }
+
+    async function saveFiveM() {
+      try {
+        const res = await api('/api/dashboard/fivem', {
+          method: 'POST',
+          body: JSON.stringify({
+            serverIp: document.getElementById('cfgFiveMIp').value,
+            serverPort: document.getElementById('cfgFiveMPort').value,
+            cfxConnect: document.getElementById('cfgCfxConnect').value
+          })
+        });
+        showToast(res.message);
+        refreshAll(false);
+      } catch (e) { showToast(e.message, 'error'); }
+    }
+
+    async function resetSettings(category) {
+      if (!confirm(`Yakin ingin mereset pengaturan ${category}?`)) return;
+      try {
+        const res = await api('/api/dashboard/settings/reset', {
+          method: 'POST',
+          body: JSON.stringify({ category })
+        });
+        showToast(res.message);
+        refreshAll(false);
+      } catch (e) { showToast(e.message, 'error'); }
+    }
+
+    // ==================== MODERATION, COMMUNITY, MUSIC, ACCESS ====================
+    async function loadModeration() {
+      try {
+        const data = await api(`/api/dashboard/moderation?guildId=${encodeURIComponent(currentGuildId)}`);
+        document.getElementById('warningsList').innerHTML = data.warnings.length === 0
+          ? '<p class="text-xs text-slate-500">Belum ada catatan peringatan warga.</p>'
+          : data.warnings.map(w => `
+            <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800 flex items-center justify-between gap-3 text-xs">
+              <div class="min-w-0">
+                <p class="font-bold text-white">User ID: ${escapeHtml(w.user_id)}</p>
+                <p class="text-slate-400 truncate">${escapeHtml(w.reason)}</p>
+              </div>
+              <button onclick="deleteWarn(${w.id})" class="px-2.5 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 font-bold shrink-0">Hapus</button>
+            </div>
+          `).join('');
+
+        document.getElementById('honeypotList').innerHTML = data.honeypotLogs.length === 0
+          ? '<p class="text-xs text-slate-500">Belum ada akun mencurigakan yang tertangkap jebakan.</p>'
+          : data.honeypotLogs.map(h => `
+            <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800 text-xs space-y-1">
+              <div class="flex justify-between">
+                <span class="font-bold text-rose-400">${escapeHtml(h.user_tag)}</span>
+                <span class="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 font-bold uppercase text-[10px]">${escapeHtml(h.action_taken)}</span>
+              </div>
+              <p class="text-slate-400 truncate">${escapeHtml(h.message_content || '-')}</p>
+            </div>
+          `).join('');
+      } catch (e) { showToast(e.message, 'error'); }
+    }
+
+    async function deleteWarn(id) {
+      try {
+        const res = await api(`/api/dashboard/warnings/${id}?guildId=${encodeURIComponent(currentGuildId)}`, { method: 'DELETE' });
+        showToast(res.message);
+        loadModeration();
+      } catch (e) { showToast(e.message, 'error'); }
+    }
+
+    async function loadCommunity() {
+      try {
+        const data = await api(`/api/dashboard/community?guildId=${encodeURIComponent(currentGuildId)}`);
+
+        document.getElementById('whitelistList').innerHTML = data.whitelist.length === 0
+          ? '<p class="text-xs text-slate-500">Belum ada pengajuan whitelist IC.</p>'
+          : data.whitelist.map(w => `
+            <div class="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800 text-xs space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="font-bold text-white">${escapeHtml(w.ic_name)} (${escapeHtml(w.ic_age)})</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${w.status === 'accepted' ? 'bg-emerald-500/20 text-emerald-400' : w.status === 'rejected' ? 'bg-rose-500/20 text-rose-400' : 'bg-amber-500/20 text-amber-400'}">${w.status}</span>
+              </div>
+              <p class="text-slate-400 text-[11px] line-clamp-2">${escapeHtml(w.story)}</p>
+              ${w.status === 'pending' ? `
+                <div class="flex gap-2 pt-1">
+                  <button onclick="reviewWhitelist(${w.id}, 'accept')" class="flex-1 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold">Terima</button>
+                  <button onclick="reviewWhitelist(${w.id}, 'reject')" class="flex-1 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 font-bold">Tolak</button>
+                </div>
+              ` : ''}
+            </div>
+          `).join('');
+
+        document.getElementById('ticketsList').innerHTML = data.tickets.length === 0
+          ? '<p class="text-xs text-slate-500">Belum ada tiket masuk.</p>'
+          : data.tickets.map(t => `
+            <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800 flex items-center justify-between text-xs">
+              <div>
+                <p class="font-bold text-white">${escapeHtml(t.ticket_id)} • ${escapeHtml(t.category)}</p>
+                <p class="text-[11px] text-slate-400">User ID: ${escapeHtml(t.user_id)}</p>
+              </div>
+              <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase ${t.status === 'closed' ? 'bg-slate-800 text-slate-400' : 'bg-emerald-500/20 text-emerald-400'}">${t.status}</span>
+            </div>
+          `).join('');
+
+        document.getElementById('suggestionsList').innerHTML = data.suggestions.length === 0
+          ? '<p class="text-xs text-slate-500">Belum ada saran warga.</p>'
+          : data.suggestions.map(s => `
+            <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800 text-xs space-y-1">
+              <p class="text-slate-200">${escapeHtml(s.suggestion)}</p>
+              <p class="text-[10px] text-slate-400">Status: <b>${s.status.toUpperCase()}</b></p>
+            </div>
+          `).join('');
+
+        document.getElementById('giveawaysList').innerHTML = data.giveaways.length === 0
+          ? '<p class="text-xs text-slate-500">Belum ada giveaway.</p>'
+          : data.giveaways.map(g => `
+            <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800 flex items-center justify-between text-xs gap-2">
+              <div>
+                <p class="font-bold text-white">🎁 ${escapeHtml(g.prize)}</p>
+                <p class="text-[11px] text-slate-400">${g.winners_count} pemenang</p>
+              </div>
+              ${g.ended === 0 ? `<button onclick="endGiveaway('${g.message_id}')" class="px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 font-bold">Akhiri</button>` : '<span class="text-slate-500 font-bold">Selesai</span>'}
+            </div>
+          `).join('');
+
+        document.getElementById('pollsList').innerHTML = data.polls.length === 0
+          ? '<p class="text-xs text-slate-500">Belum ada polling suara.</p>'
+          : data.polls.map(p => `
+            <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800 flex items-center justify-between text-xs gap-2">
+              <p class="font-bold text-white truncate">📊 ${escapeHtml(p.question)}</p>
+              ${p.active === 1 ? `<button onclick="endPoll('${p.message_id}')" class="px-3 py-1.5 rounded-lg bg-sky-500 text-slate-950 font-bold shrink-0">Tutup</button>` : '<span class="text-slate-500 font-bold">Ditutup</span>'}
+            </div>
+          `).join('');
+      } catch (e) { showToast(e.message, 'error'); }
+    }
+
+    async function reviewWhitelist(id, action) {
+      try {
+        const res = await api(`/api/dashboard/whitelist/${id}/review`, {
+          method: 'POST',
+          body: JSON.stringify({ guildId: currentGuildId, action })
+        });
+        showToast(res.message);
+        loadCommunity();
+      } catch (e) { showToast(e.message, 'error'); }
+    }
+
+    async function endGiveaway(msgId) {
+      try {
+        const res = await api(`/api/dashboard/giveaways/${msgId}/end`, { method: 'POST', body: '{}' });
+        showToast(res.message);
+        loadCommunity();
+      } catch (e) { showToast(e.message, 'error'); }
+    }
+
+    async function endPoll(msgId) {
+      try {
+        const res = await api(`/api/dashboard/polls/${msgId}/end`, { method: 'POST', body: '{}' });
+        showToast(res.message);
+        loadCommunity();
+      } catch (e) { showToast(e.message, 'error'); }
+    }
+
+    async function musicControl(action) {
+      try {
+        const res = await api(`/api/dashboard/music/control?guildId=${encodeURIComponent(currentGuildId)}`, {
+          method: 'POST',
+          body: JSON.stringify({ action })
+        });
+        showToast(res.message);
+        refreshAll(false);
+      } catch (e) { showToast(e.message, 'error'); }
+    }
+
+    async function loadAccess() {
+      try {
+        const data = await api('/api/dashboard/access');
+        const items = [];
+        for (const u of data.dbWhitelist || []) {
+          items.push({ id: u.user_id, label: u.username || u.user_id, note: u.note || 'Database Whitelist', removable: true });
+        }
+        for (const id of [...(data.envWhitelist || []), ...(data.configWhitelist || [])]) {
+          items.push({ id, label: `Static ID: ${id}`, note: '.env / config.json', removable: false });
+        }
+
+        document.getElementById('panelWhitelistList').innerHTML = items.length === 0
+          ? '<p class="text-xs text-slate-500">Belum ada user whitelist tambahan. Saat ini hanya Owner &amp; Administrator Discord yang bisa masuk.</p>'
+          : items.map(item => `
+            <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800 flex items-center justify-between text-xs gap-2">
+              <div class="min-w-0">
+                <p class="font-bold text-white truncate">${escapeHtml(item.label)}</p>
+                <p class="text-[11px] text-slate-400 font-mono">${escapeHtml(item.id)} • ${escapeHtml(item.note)}</p>
+              </div>
+              ${item.removable ? `<button onclick="removeWhitelistUser('${item.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 font-bold shrink-0">Hapus</button>` : '<span class="text-[10px] text-amber-400 font-bold">Static</span>'}
+            </div>
+          `).join('');
+      } catch (e) { showToast(e.message, 'error'); }
+    }
+
+    async function addWhitelistUser() {
+      try {
+        const res = await api('/api/dashboard/access/whitelist', {
+          method: 'POST',
+          body: JSON.stringify({
+            userId: document.getElementById('wlAddUserId').value,
+            note: document.getElementById('wlAddNote').value
+          })
+        });
+        showToast(res.message);
+        document.getElementById('wlAddUserId').value = '';
+        document.getElementById('wlAddNote').value = '';
+        loadAccess();
+      } catch (e) { showToast(e.message, 'error'); }
+    }
+
+    async function removeWhitelistUser(id) {
+      try {
+        const res = await api(`/api/dashboard/access/whitelist/${encodeURIComponent(id)}`, { method: 'DELETE' });
+        showToast(res.message);
+        loadAccess();
+      } catch (e) { showToast(e.message, 'error'); }
+    }
+
+    initDashboard();
+  </script>
+</body>
+</html>
