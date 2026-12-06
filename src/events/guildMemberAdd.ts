@@ -2,7 +2,7 @@ import { type GuildMember, type TextChannel } from 'discord.js';
 import type { WanderBotClient } from '../client.js';
 import { getGuildSettings } from '../database/schema.js';
 import { config } from '../config.js';
-import { buildWelcomeOrGoodbyeEmbed } from '../web/server.js';
+import { buildGreetingPayload } from '../modules/greetingCard.js';
 
 export async function onGuildMemberAdd(client: WanderBotClient, member: GuildMember): Promise<void> {
   const guild = member.guild;
@@ -29,7 +29,7 @@ export async function onGuildMemberAdd(client: WanderBotClient, member: GuildMem
   const channel = (await guild.channels.fetch(welcomeChannelId).catch(() => null)) as TextChannel | null;
   if (!channel || !channel.isTextBased()) return;
 
-  const { embed, files } = buildWelcomeOrGoodbyeEmbed('welcome', guild, member);
+  const { embed, files } = await buildGreetingPayload('welcome', guild, member);
 
   await channel.send({
     content: `👋 Selamat datang di Kota Wander, <@${member.id}>!`,

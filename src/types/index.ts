@@ -33,12 +33,14 @@ export interface GuildSettings {
   welcome_message?: string | null;
   welcome_image_url?: string | null;
   welcome_color?: string | null;
+  welcome_card_enabled?: number;
   welcome_enabled?: number;
   goodbye_channel_id?: string | null;
   goodbye_title?: string | null;
   goodbye_message?: string | null;
   goodbye_image_url?: string | null;
   goodbye_color?: string | null;
+  goodbye_card_enabled?: number;
   goodbye_enabled?: number;
   ticket_category_id?: string | null;
   ticket_logs_channel_id?: string | null;

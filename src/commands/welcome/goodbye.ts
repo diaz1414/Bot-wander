@@ -7,9 +7,9 @@ import {
 } from 'discord.js';
 import type { Command } from '../../types/index.js';
 import { checkAdminAccess } from '../../utils/permissions.js';
-import { createSuccessEmbed, createBaseEmbed, parsePlaceholders } from '../../utils/embeds.js';
-import { updateGuildSettings, getGuildSettings } from '../../database/schema.js';
-import { config } from '../../config.js';
+import { createSuccessEmbed } from '../../utils/embeds.js';
+import { updateGuildSettings } from '../../database/schema.js';
+import { buildGreetingPayload } from '../../modules/greetingCard.js';
 
 export const goodbyeCommand: Command = {
   adminOnly: true,
@@ -66,20 +66,14 @@ export const goodbyeCommand: Command = {
     }
 
     if (sub === 'test') {
-      const settings = getGuildSettings(guildId);
-      const rawText = settings?.goodbye_message || config.goodbye.description;
+      await interaction.deferReply({ ephemeral: true });
       const member = interaction.member as GuildMember;
-      const parsedText = parsePlaceholders(rawText, member);
+      const { embed, files } = await buildGreetingPayload('goodbye', interaction.guild, member);
 
-      const embed = createBaseEmbed()
-        .setTitle(config.goodbye.title)
-        .setDescription(parsedText)
-        .setThumbnail(interaction.user.displayAvatarURL());
-
-      await interaction.reply({
+      await interaction.editReply({
         content: `🧪 **Preview Pesan Perpisahan:**`,
         embeds: [embed],
-        ephemeral: true
+        files
       });
       return;
     }

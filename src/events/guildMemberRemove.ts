@@ -2,7 +2,7 @@ import { type GuildMember, type TextChannel, type PartialGuildMember } from 'dis
 import type { WanderBotClient } from '../client.js';
 import { getGuildSettings } from '../database/schema.js';
 import { config } from '../config.js';
-import { buildWelcomeOrGoodbyeEmbed } from '../web/server.js';
+import { buildGreetingPayload } from '../modules/greetingCard.js';
 
 export async function onGuildMemberRemove(
   client: WanderBotClient,
@@ -20,7 +20,7 @@ export async function onGuildMemberRemove(
   const channel = (await guild.channels.fetch(goodbyeChannelId).catch(() => null)) as TextChannel | null;
   if (!channel || !channel.isTextBased()) return;
 
-  const { embed, files } = buildWelcomeOrGoodbyeEmbed('goodbye', guild, member as GuildMember);
+  const { embed, files } = await buildGreetingPayload('goodbye', guild, member as GuildMember);
 
   await channel.send({ embeds: [embed], files });
 }

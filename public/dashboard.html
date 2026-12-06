@@ -472,10 +472,14 @@
 
           <div>
             <div class="flex items-center justify-between mb-1">
-              <label class="text-xs font-semibold text-slate-300">Gambar Banner Welcome</label>
+              <label class="text-xs font-semibold text-slate-300">Background Banner Welcome</label>
               <button type="button" onclick="usePresetBanner('welcome')" class="text-[11px] font-semibold text-amber-400 hover:underline">Pakai Banner Wander RP</button>
             </div>
             <input id="welImage" type="text" class="input-field" placeholder="/assets/welcome-wander.jpg atau https://..." oninput="renderWelcomePreview()" />
+            <label class="inline-flex items-center gap-2 cursor-pointer mt-2.5">
+              <input id="welCardEnabled" type="checkbox" class="w-4 h-4 accent-emerald-500 rounded" onchange="renderWelcomePreview()" />
+              <span class="text-xs font-semibold text-emerald-300">Generate Kartu Profil Otomatis (Foto Profil &amp; Nama Warga di Gambar)</span>
+            </label>
           </div>
 
           <!-- Visual Preview -->
@@ -483,7 +487,17 @@
             <div id="welPrevBox" class="bg-[#2B2D31] rounded-lg p-3 border-l-4 border-[#E67E22] space-y-2">
               <p id="welPrevTitle" class="font-bold text-white text-xs"></p>
               <p id="welPrevMsg" class="text-slate-300 text-[11px] whitespace-pre-wrap"></p>
-              <img id="welPrevImg" src="/assets/welcome-wander.jpg" class="w-full h-36 object-cover rounded-lg mt-2" />
+              <div class="relative rounded-lg overflow-hidden mt-2">
+                <img id="welPrevImg" src="/assets/welcome-wander.jpg" class="w-full h-36 object-cover" />
+                <div id="welPrevCardOverlay" class="absolute inset-0 bg-slate-950/70 flex items-center gap-3 px-4">
+                  <div class="w-14 h-14 rounded-full bg-amber-500/20 border-2 border-amber-400 flex items-center justify-center text-amber-300 font-extrabold text-lg shrink-0">W</div>
+                  <div class="min-w-0">
+                    <span class="text-[9px] font-extrabold uppercase tracking-widest text-amber-400 block">SELAMAT DATANG • WANDER ROLEPLAY</span>
+                    <p class="text-white font-extrabold text-base truncate">WargaBaru</p>
+                    <p class="text-slate-300 text-[10px]">Warga ke-#125 • Wander Roleplay</p>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -539,10 +553,14 @@
 
           <div>
             <div class="flex items-center justify-between mb-1">
-              <label class="text-xs font-semibold text-slate-300">Gambar Banner Goodbye</label>
+              <label class="text-xs font-semibold text-slate-300">Background Banner Goodbye</label>
               <button type="button" onclick="usePresetBanner('goodbye')" class="text-[11px] font-semibold text-amber-400 hover:underline">Pakai Banner Wander RP</button>
             </div>
             <input id="gbImage" type="text" class="input-field" placeholder="/assets/goodbye-wander.jpg atau https://..." oninput="renderGoodbyePreview()" />
+            <label class="inline-flex items-center gap-2 cursor-pointer mt-2.5">
+              <input id="gbCardEnabled" type="checkbox" class="w-4 h-4 accent-rose-500 rounded" onchange="renderGoodbyePreview()" />
+              <span class="text-xs font-semibold text-rose-300">Generate Kartu Profil Otomatis (Foto Profil &amp; Nama Warga di Gambar)</span>
+            </label>
           </div>
 
           <!-- Visual Preview -->
@@ -550,7 +568,17 @@
             <div id="gbPrevBox" class="bg-[#2B2D31] rounded-lg p-3 border-l-4 border-[#E74C3C] space-y-2">
               <p id="gbPrevTitle" class="font-bold text-white text-xs"></p>
               <p id="gbPrevMsg" class="text-slate-300 text-[11px] whitespace-pre-wrap"></p>
-              <img id="gbPrevImg" src="/assets/goodbye-wander.jpg" class="w-full h-36 object-cover rounded-lg mt-2" />
+              <div class="relative rounded-lg overflow-hidden mt-2">
+                <img id="gbPrevImg" src="/assets/goodbye-wander.jpg" class="w-full h-36 object-cover" />
+                <div id="gbPrevCardOverlay" class="absolute inset-0 bg-slate-950/75 flex items-center gap-3 px-4">
+                  <div class="w-14 h-14 rounded-full bg-rose-500/20 border-2 border-rose-400 flex items-center justify-center text-rose-300 font-extrabold text-lg shrink-0">W</div>
+                  <div class="min-w-0">
+                    <span class="text-[9px] font-extrabold uppercase tracking-widest text-rose-400 block">SAMPAI JUMPA • WANDER ROLEPLAY</span>
+                    <p class="text-white font-extrabold text-base truncate">WargaLama</p>
+                    <p class="text-slate-300 text-[10px]">Tersisa 124 warga • Wander Roleplay</p>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -969,6 +997,7 @@
         document.getElementById('welMessage').value = s.welcome_message || '';
         document.getElementById('welImage').value = s.welcome_image_url || '';
         document.getElementById('welColor').value = s.welcome_color || '#E67E22';
+        document.getElementById('welCardEnabled').checked = s.welcome_card_enabled !== false;
         renderWelcomePreview();
 
         document.getElementById('gbEnabled').checked = s.goodbye_enabled;
@@ -977,6 +1006,7 @@
         document.getElementById('gbMessage').value = s.goodbye_message || '';
         document.getElementById('gbImage').value = s.goodbye_image_url || '';
         document.getElementById('gbColor').value = s.goodbye_color || '#E74C3C';
+        document.getElementById('gbCardEnabled').checked = s.goodbye_card_enabled !== false;
         renderGoodbyePreview();
 
         // Setup
@@ -1127,6 +1157,8 @@
       const img = document.getElementById('welImage').value.trim();
       const prevImg = document.getElementById('welPrevImg');
       if (img) { prevImg.src = img; prevImg.classList.remove('hidden'); } else { prevImg.classList.add('hidden'); }
+      const cardOn = document.getElementById('welCardEnabled').checked;
+      document.getElementById('welPrevCardOverlay').classList.toggle('hidden', !cardOn);
     }
 
     function renderGoodbyePreview() {
@@ -1140,6 +1172,8 @@
       const img = document.getElementById('gbImage').value.trim();
       const prevImg = document.getElementById('gbPrevImg');
       if (img) { prevImg.src = img; prevImg.classList.remove('hidden'); } else { prevImg.classList.add('hidden'); }
+      const cardOn = document.getElementById('gbCardEnabled').checked;
+      document.getElementById('gbPrevCardOverlay').classList.toggle('hidden', !cardOn);
     }
 
     async function saveWelcomeGoodbye(type) {
@@ -1152,7 +1186,8 @@
           welcome_title: document.getElementById('welTitle').value,
           welcome_message: document.getElementById('welMessage').value,
           welcome_image_url: document.getElementById('welImage').value,
-          welcome_color: document.getElementById('welColor').value
+          welcome_color: document.getElementById('welColor').value,
+          welcome_card_enabled: document.getElementById('welCardEnabled').checked
         } : {
           guildId: currentGuildId,
           goodbye_enabled: document.getElementById('gbEnabled').checked,
@@ -1160,7 +1195,8 @@
           goodbye_title: document.getElementById('gbTitle').value,
           goodbye_message: document.getElementById('gbMessage').value,
           goodbye_image_url: document.getElementById('gbImage').value,
-          goodbye_color: document.getElementById('gbColor').value
+          goodbye_color: document.getElementById('gbColor').value,
+          goodbye_card_enabled: document.getElementById('gbCardEnabled').checked
         };
         const res = await api('/api/dashboard/settings', { method: 'POST', body: JSON.stringify(payload) });
         showToast(res.message);
@@ -1174,13 +1210,15 @@
           title: document.getElementById('welTitle').value,
           message: document.getElementById('welMessage').value,
           imageUrl: document.getElementById('welImage').value,
-          color: document.getElementById('welColor').value
+          color: document.getElementById('welColor').value,
+          cardEnabled: document.getElementById('welCardEnabled').checked
         } : {
           channelId: document.getElementById('gbChannel').value,
           title: document.getElementById('gbTitle').value,
           message: document.getElementById('gbMessage').value,
           imageUrl: document.getElementById('gbImage').value,
-          color: document.getElementById('gbColor').value
+          color: document.getElementById('gbColor').value,
+          cardEnabled: document.getElementById('gbCardEnabled').checked
         };
         const res = await api(`/api/dashboard/${type}/test`, { method: 'POST', body: JSON.stringify(payload) });
         showToast(res.message);

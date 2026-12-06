@@ -38,7 +38,8 @@ import {
   updateWhitelistStatus
 } from '../database/schema.js';
 import { finalizeGiveaway } from '../modules/giveawayManager.js';
-import { createBaseEmbed, createErrorEmbed, createSuccessEmbed, parsePlaceholders } from '../utils/embeds.js';
+import { buildGreetingPayload } from '../modules/greetingCard.js';
+import { createBaseEmbed, createErrorEmbed, createSuccessEmbed } from '../utils/embeds.js';
 
 interface SessionUser {
   id: string;
@@ -255,67 +256,7 @@ function resolveGuild(client: WanderBotClient, manageableGuilds: Guild[], guildI
   return manageableGuilds[0] || client.guilds.cache.first() || null;
 }
 
-export function buildWelcomeOrGoodbyeEmbed(
-  type: 'welcome' | 'goodbye',
-  guild: Guild,
-  member: GuildMember,
-  overrides?: {
-    title?: string | null;
-    description?: string | null;
-    imageUrl?: string | null;
-    color?: string | null;
-  }
-): { embed: EmbedBuilder; files: AttachmentBuilder[] } {
-  const settings = getGuildSettings(guild.id);
-  const files: AttachmentBuilder[] = [];
-
-  const title =
-    overrides?.title ??
-    (type === 'welcome' ? settings?.welcome_title || config.welcome.title : settings?.goodbye_title || config.goodbye.title);
-
-  const rawMsg =
-    overrides?.description ??
-    (type === 'welcome'
-      ? settings?.welcome_message || config.welcome.description
-      : settings?.goodbye_message || config.goodbye.description);
-
-  const colorHex =
-    overrides?.color ??
-    (type === 'welcome'
-      ? settings?.welcome_color || config.colors.primary
-      : settings?.goodbye_color || '#E74C3C');
-
-  const imageUrl =
-    overrides?.imageUrl !== undefined
-      ? overrides.imageUrl
-      : type === 'welcome'
-      ? settings?.welcome_image_url ?? config.welcome.bannerUrl ?? '/assets/welcome-wander.jpg'
-      : settings?.goodbye_image_url ?? config.goodbye.bannerUrl ?? '/assets/goodbye-wander.jpg';
-
-  const embed = createBaseEmbed(colorHex || config.colors.primary)
-    .setTitle(title)
-    .setDescription(parsePlaceholders(rawMsg, member));
-
-  if (member.user?.displayAvatarURL()) {
-    embed.setThumbnail(member.user.displayAvatarURL());
-  }
-
-  if (imageUrl && imageUrl.trim().length > 0) {
-    const trimmed = imageUrl.trim();
-    if (trimmed.startsWith('/assets/')) {
-      const fileName = path.basename(trimmed);
-      const localPath = path.resolve(process.cwd(), 'public', 'assets', fileName);
-      if (fs.existsSync(localPath)) {
-        files.push(new AttachmentBuilder(localPath, { name: fileName }));
-        embed.setImage(`attachment://${fileName}`);
-      }
-    } else if (/^https?:\/\//i.test(trimmed)) {
-      embed.setImage(trimmed);
-    }
-  }
-
-  return { embed, files };
-}
+// Greeting builder moved to src/modules/greetingCard.ts
 
 export function startWebServer(client: WanderBotClient): http.Server {
   const publicDir = path.resolve(process.cwd(), 'public');
@@ -586,12 +527,14 @@ export function startWebServer(client: WanderBotClient): http.Server {
               welcome_message: settings?.welcome_message ?? config.welcome.description,
               welcome_image_url: settings?.welcome_image_url ?? config.welcome.bannerUrl ?? '/assets/welcome-wander.jpg',
               welcome_color: settings?.welcome_color ?? config.colors.primary,
+              welcome_card_enabled: settings ? (settings.welcome_card_enabled ?? 1) === 1 : true,
               goodbye_enabled: settings ? (settings.goodbye_enabled ?? 1) === 1 : config.goodbye.enabled,
               goodbye_channel_id: settings?.goodbye_channel_id ?? config.channels.goodbyeChannelId ?? '',
               goodbye_title: settings?.goodbye_title ?? config.goodbye.title,
               goodbye_message: settings?.goodbye_message ?? config.goodbye.description,
               goodbye_image_url: settings?.goodbye_image_url ?? config.goodbye.bannerUrl ?? '/assets/goodbye-wander.jpg',
-              goodbye_color: settings?.goodbye_color ?? '#E74C3C'
+              goodbye_color: settings?.goodbye_color ?? '#E74C3C',
+              goodbye_card_enabled: settings ? (settings.goodbye_card_enabled ?? 1) === 1 : true
             }
           });
         }
@@ -636,7 +579,9 @@ export function startWebServer(client: WanderBotClient): http.Server {
           if (body.honeypot_enabled !== undefined) updates.honeypot_enabled = body.honeypot_enabled ? 1 : 0;
           if (body.anti_invite_enabled !== undefined) updates.anti_invite_enabled = body.anti_invite_enabled ? 1 : 0;
           if (body.welcome_enabled !== undefined) updates.welcome_enabled = body.welcome_enabled ? 1 : 0;
+          if (body.welcome_card_enabled !== undefined) updates.welcome_card_enabled = body.welcome_card_enabled ? 1 : 0;
           if (body.goodbye_enabled !== undefined) updates.goodbye_enabled = body.goodbye_enabled ? 1 : 0;
+          if (body.goodbye_card_enabled !== undefined) updates.goodbye_card_enabled = body.goodbye_card_enabled ? 1 : 0;
 
           updateGuildSettings(targetGuild.id, updates);
 
@@ -752,11 +697,12 @@ export function startWebServer(client: WanderBotClient): http.Server {
             (await guild.members.fetch(session.data.user.id).catch(() => null)) ||
             guild.members.me!;
 
-          const { embed, files } = buildWelcomeOrGoodbyeEmbed(isWelcome ? 'welcome' : 'goodbye', guild, member, {
+          const { embed, files } = await buildGreetingPayload(isWelcome ? 'welcome' : 'goodbye', guild, member, {
             title: body.title,
             description: body.message,
             imageUrl: body.imageUrl,
-            color: body.color
+            color: body.color,
+            cardEnabled: body.cardEnabled
           });
 
           await targetChannel.send({
