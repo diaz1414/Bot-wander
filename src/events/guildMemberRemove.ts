@@ -3,12 +3,14 @@ import type { WanderBotClient } from '../client.js';
 import { getGuildSettings } from '../database/schema.js';
 import { config } from '../config.js';
 import { buildGreetingPayload } from '../modules/greetingCard.js';
+import { emitRealtime } from '../modules/realtime.js';
 
 export async function onGuildMemberRemove(
   client: WanderBotClient,
   member: GuildMember | PartialGuildMember
 ): Promise<void> {
   const guild = member.guild;
+  emitRealtime('overview', guild.id, 'member_leave');
   const settings = getGuildSettings(guild.id);
 
   const goodbyeEnabled = settings ? settings.goodbye_enabled === 1 : config.goodbye.enabled;

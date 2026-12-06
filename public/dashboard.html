@@ -201,6 +201,9 @@
         <p class="text-xs text-slate-400 mt-0.5">Pantau performa bot, server FiveM, dan kelola seluruh fitur Wander Roleplay secara real-time.</p>
       </div>
       <div class="flex items-center gap-3">
+        <span id="liveStreamBadge" class="px-3 py-1.5 rounded-xl glass-surface text-xs font-semibold text-emerald-400 flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> <span>Realtime</span>
+        </span>
         <span id="livePingBadge" class="px-3 py-1.5 rounded-xl glass-surface text-xs font-semibold text-emerald-400 flex items-center gap-1.5">
           <i data-lucide="wifi" class="w-3.5 h-3.5"></i> <span>-- ms</span>
         </span>
@@ -897,6 +900,11 @@
     let currentGuildId = '';
     let overviewData = null;
     let annMode = 'embed';
+    let activeTab = 'overview';
+    let currentModalTicketId = null;
+    let currentModalIsLive = false;
+    let sseSource = null;
+    let realtimeDebounce = null;
 
     function showToast(msg, type = 'success') {
       const box = document.getElementById('toastBox');
@@ -936,6 +944,7 @@
     }
 
     function switchTab(tabId, label) {
+      activeTab = tabId;
       document.querySelectorAll('.tab-section').forEach(el => el.classList.add('hidden'));
       const target = document.getElementById('tab-' + tabId);
       if (target) target.classList.remove('hidden');
@@ -1633,6 +1642,8 @@
 
     async function openTranscriptModal(ticketId, isLive) {
       try {
+        currentModalTicketId = ticketId;
+        currentModalIsLive = Boolean(isLive);
         const data = await api(`/api/dashboard/tickets/${encodeURIComponent(ticketId)}/transcript?guildId=${encodeURIComponent(currentGuildId)}&live=${isLive ? '1' : '0'}`);
         document.getElementById('trModalTitle').textContent = `Transcript • ${data.ticket.ticket_id} (${data.ticket.category})`;
         document.getElementById('trDownloadBtn').href = `/api/dashboard/tickets/${encodeURIComponent(ticketId)}/transcript.txt?guildId=${encodeURIComponent(currentGuildId)}`;
@@ -1654,6 +1665,7 @@
               </div>
             </div>
           `).join('');
+          msgsEl.scrollTop = msgsEl.scrollHeight;
         } else {
           msgsEl.innerHTML = `<pre class="text-xs text-slate-300 whitespace-pre-wrap p-3">${escapeHtml(data.transcriptText || 'Transcript kosong.')}</pre>`;
         }
@@ -1663,6 +1675,7 @@
     }
 
     function closeTranscriptModal() {
+      currentModalTicketId = null;
       document.getElementById('transcriptModal').classList.add('hidden');
     }
 
@@ -1671,7 +1684,60 @@
       document.getElementById('trRawText').classList.toggle('hidden');
     }
 
-    initDashboard();
+    function connectRealtimeStream() {
+      if (sseSource) sseSource.close();
+      sseSource = new EventSource('/api/dashboard/events');
+
+      const badge = document.getElementById('liveStreamBadge');
+      sseSource.onopen = () => {
+        if (badge) badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> <span>Realtime</span>';
+      };
+      sseSource.onerror = () => {
+        if (badge) badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span> <span>Reconnecting...</span>';
+      };
+
+      sseSource.onmessage = (ev) => {
+        try {
+          const payload = JSON.parse(ev.data);
+          if (!payload || payload.topic === 'connected') return;
+          if (payload.guildId && currentGuildId && payload.guildId !== currentGuildId) return;
+
+          if (payload.topic === 'ticket_message') {
+            if (currentModalTicketId && payload.targetId === currentModalTicketId) {
+              openTranscriptModal(currentModalTicketId, true);
+            }
+            return;
+          }
+
+          clearTimeout(realtimeDebounce);
+          realtimeDebounce = setTimeout(async () => {
+            // Hindari menimpa form jika admin sedang mengetik di tab setup/welcome/announcement
+            const isEditingForm = ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName || '');
+            if (!isEditingForm || payload.topic === 'music' || payload.topic === 'overview') {
+              await refreshAll(false);
+            }
+
+            if (payload.topic === 'tickets') {
+              if (activeTab === 'tickets') loadTickets();
+              if (currentModalTicketId && payload.targetId === currentModalTicketId) {
+                openTranscriptModal(currentModalTicketId, false);
+              }
+            }
+            if (payload.topic === 'moderation' && activeTab === 'moderation') loadModeration();
+            if ((payload.topic === 'community' || payload.topic === 'events') && (activeTab === 'community' || activeTab === 'events')) loadCommunity();
+            if (payload.topic === 'access' && activeTab === 'access') loadAccess();
+          }, 250);
+        } catch {}
+      };
+    }
+
+    // Background sync ringan setiap 15 detik untuk player FiveM, Ping, & RAM
+    setInterval(() => {
+      const isEditingForm = ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName || '');
+      if (!isEditingForm) refreshAll(false);
+    }, 15000);
+
+    initDashboard().then(() => connectRealtimeStream());
   </script>
 
   <!-- Transcript Viewer Modal -->

@@ -7,7 +7,8 @@ import {
   EmbedBuilder
 } from 'discord.js';
 import type { WanderBotClient } from '../client.js';
-import { getGuildSettings, logHoneypot } from '../database/schema.js';
+import { getGuildSettings, getTicketByChannel, logHoneypot } from '../database/schema.js';
+import { emitRealtime } from '../modules/realtime.js';
 import { config } from '../config.js';
 import { isServerAdmin } from '../utils/permissions.js';
 import { createBaseEmbed, createErrorEmbed, createModActionEmbed } from '../utils/embeds.js';
@@ -21,6 +22,12 @@ export async function onMessageCreate(client: WanderBotClient, message: Message)
   const guild = message.guild;
   const author = message.author;
   const channel = message.channel as TextChannel;
+
+  // Live Ticket Transcript Realtime Update
+  const activeTicket = getTicketByChannel(channel.id);
+  if (activeTicket && activeTicket.status !== 'closed') {
+    emitRealtime('ticket_message', guild.id, 'new_message', activeTicket.ticket_id);
+  }
 
   // =========================================================================
   // 1. ANNOUNCEMENT INTERACTIVE SESSION COLLECTOR

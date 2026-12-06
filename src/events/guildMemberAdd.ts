@@ -3,9 +3,11 @@ import type { WanderBotClient } from '../client.js';
 import { getGuildSettings } from '../database/schema.js';
 import { config } from '../config.js';
 import { buildGreetingPayload } from '../modules/greetingCard.js';
+import { emitRealtime } from '../modules/realtime.js';
 
 export async function onGuildMemberAdd(client: WanderBotClient, member: GuildMember): Promise<void> {
   const guild = member.guild;
+  emitRealtime('overview', guild.id, 'member_join');
   const settings = getGuildSettings(guild.id);
 
   const welcomeEnabled = settings ? settings.welcome_enabled === 1 : config.welcome.enabled;

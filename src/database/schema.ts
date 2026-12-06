@@ -1,5 +1,6 @@
 import { getDatabase } from './db.js';
 export { getDatabase } from './db.js';
+import { emitRealtime } from '../modules/realtime.js';
 import type {
   GuildSettings,
   TicketRecord,
@@ -218,6 +219,7 @@ export function updateGuildSettings(guildId: string, updates: Partial<GuildSetti
     SET ${setClause}, updated_at = ?
     WHERE guild_id = ?
   `).run(...values);
+  emitRealtime('settings', guildId, 'update');
 }
 
 export function resetGuildSettings(
@@ -289,6 +291,7 @@ export function resetGuildSettings(
       WHERE guild_id = ?
     `).run(Date.now(), guildId);
   }
+  emitRealtime('settings', guildId, 'reset');
 }
 
 // =================== TICKETS REPO ===================
@@ -306,6 +309,7 @@ export function createTicket(ticket: Omit<TicketRecord, 'status' | 'claimed_by' 
     ticket.category,
     ticket.created_at
   );
+  emitRealtime('tickets', ticket.guild_id, 'created', ticket.ticket_id);
 }
 
 export function getTicketByChannel(channelId: string): TicketRecord | null {
@@ -344,6 +348,8 @@ export function claimTicket(channelId: string, claimedBy: string): void {
   db.prepare(`
     UPDATE tickets SET status = 'claimed', claimed_by = ? WHERE channel_id = ?
   `).run(claimedBy, channelId);
+  const t = getTicketByChannel(channelId);
+  if (t) emitRealtime('tickets', t.guild_id, 'claimed', t.ticket_id);
 }
 
 export function closeTicket(channelId: string, closedBy: string): void {
@@ -351,6 +357,8 @@ export function closeTicket(channelId: string, closedBy: string): void {
   db.prepare(`
     UPDATE tickets SET status = 'closed', closed_at = ?, closed_by = ? WHERE channel_id = ?
   `).run(Date.now(), closedBy, channelId);
+  const t = getTicketByChannel(channelId);
+  if (t) emitRealtime('tickets', t.guild_id, 'closed', t.ticket_id);
 }
 
 // =================== WARNINGS REPO ===================
@@ -360,6 +368,7 @@ export function addWarning(guildId: string, userId: string, moderatorId: string,
     INSERT INTO warnings (guild_id, user_id, moderator_id, reason, created_at)
     VALUES (?, ?, ?, ?, ?)
   `).run(guildId, userId, moderatorId, reason, Date.now());
+  emitRealtime('moderation', guildId, 'warn_added');
   return Number(result.lastInsertRowid || 0);
 }
 
@@ -405,6 +414,7 @@ export function saveGiveaway(giveaway: GiveawayRecord): void {
     giveaway.participants,
     giveaway.winners
   );
+  emitRealtime('events', giveaway.guild_id, 'giveaway_created');
 }
 
 export function getGiveaway(messageId: string): GiveawayRecord | null {
@@ -427,6 +437,7 @@ export function updateGiveawayParticipants(messageId: string, participantsJson: 
 export function endGiveaway(messageId: string, winnersJson: string): void {
   const db = getDatabase();
   db.prepare('UPDATE giveaways SET ended = 1, winners = ? WHERE message_id = ?').run(winnersJson, messageId);
+  emitRealtime('events', undefined, 'giveaway_ended');
 }
 
 // =================== POLLS REPO ===================
@@ -446,6 +457,7 @@ export function savePoll(poll: PollRecord): void {
     poll.active,
     poll.created_at
   );
+  emitRealtime('events', poll.guild_id, 'poll_created');
 }
 
 export function getPoll(messageId: string): PollRecord | null {
@@ -462,6 +474,7 @@ export function updatePollVotes(messageId: string, votesJson: string): void {
 export function closePoll(messageId: string): void {
   const db = getDatabase();
   db.prepare('UPDATE polls SET active = 0 WHERE message_id = ?').run(messageId);
+  emitRealtime('events', undefined, 'poll_closed');
 }
 
 // =================== HONEYPOT LOGS REPO ===================
@@ -477,6 +490,7 @@ export function logHoneypot(
     INSERT INTO honeypot_logs (guild_id, user_id, user_tag, action_taken, message_content, created_at)
     VALUES (?, ?, ?, ?, ?, ?)
   `).run(guildId, userId, userTag, actionTaken, messageContent.slice(0, 1000), Date.now());
+  emitRealtime('moderation', guildId, 'honeypot_catch');
 }
 
 // =================== SUGGESTIONS REPO ===================
@@ -498,6 +512,7 @@ export function createSuggestion(data: Omit<SuggestionRecord, 'id' | 'status' | 
     INSERT INTO suggestions (guild_id, message_id, user_id, suggestion, status, upvotes, downvotes, created_at)
     VALUES (?, ?, ?, ?, 'pending', '[]', '[]', ?)
   `).run(data.guild_id, data.message_id, data.user_id, data.suggestion, Date.now());
+  emitRealtime('community', data.guild_id, 'suggestion_created');
   return Number(res.lastInsertRowid || 0);
 }
 
@@ -521,6 +536,7 @@ export function updateSuggestionVotes(messageId: string, upvotesJson: string, do
 export function updateSuggestionStatus(id: number, status: 'accepted' | 'rejected'): void {
   const db = getDatabase();
   db.prepare('UPDATE suggestions SET status = ? WHERE id = ?').run(status, id);
+  emitRealtime('community', undefined, 'suggestion_updated');
 }
 
 // =================== WHITELIST REPO ===================
@@ -543,6 +559,7 @@ export function createWhitelistSubmission(data: Omit<WhitelistRecord, 'id' | 'st
     INSERT INTO whitelist_submissions (guild_id, user_id, user_tag, ic_name, ic_age, story, status, created_at)
     VALUES (?, ?, ?, ?, ?, ?, 'pending', ?)
   `).run(data.guild_id, data.user_id, data.user_tag, data.ic_name, data.ic_age, data.story, Date.now());
+  emitRealtime('community', data.guild_id, 'whitelist_submitted');
   return Number(res.lastInsertRowid || 0);
 }
 
@@ -555,6 +572,7 @@ export function getWhitelistSubmission(id: number): WhitelistRecord | null {
 export function updateWhitelistStatus(id: number, status: 'accepted' | 'rejected', reviewerId: string): void {
   const db = getDatabase();
   db.prepare('UPDATE whitelist_submissions SET status = ?, reviewed_by = ? WHERE id = ?').run(status, reviewerId, id);
+  emitRealtime('community', undefined, 'whitelist_reviewed');
 }
 
 // =================== WEB DASHBOARD QUERIES & AUTH REPO ===================
@@ -571,6 +589,7 @@ export function getRecentWarnings(guildId: string, limit = 30): WarningRecord[] 
 export function deleteWarningById(id: number, guildId: string): void {
   const db = getDatabase();
   db.prepare('DELETE FROM warnings WHERE id = ? AND guild_id = ?').run(id, guildId);
+  emitRealtime('moderation', guildId, 'warn_deleted');
 }
 
 export function getRecentHoneypotLogs(guildId: string, limit = 30): HoneypotLog[] {
@@ -654,9 +673,11 @@ export function addDashboardWhitelist(userId: string, username: string | null, n
     VALUES (?, ?, ?, ?, ?)
     ON CONFLICT(user_id) DO UPDATE SET username = excluded.username, note = excluded.note
   `).run(userId, username, note, addedBy, Date.now());
+  emitRealtime('access', undefined, 'whitelist_added');
 }
 
 export function removeDashboardWhitelist(userId: string): void {
   const db = getDatabase();
   db.prepare('DELETE FROM dashboard_whitelist WHERE user_id = ?').run(userId);
+  emitRealtime('access', undefined, 'whitelist_removed');
 }

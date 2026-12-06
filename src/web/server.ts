@@ -43,6 +43,7 @@ import {
 } from '../database/schema.js';
 import { finalizeGiveaway } from '../modules/giveawayManager.js';
 import { buildGreetingPayload } from '../modules/greetingCard.js';
+import { emitRealtime, realtimeHub, type RealtimeEventPayload } from '../modules/realtime.js';
 import { generateTranscript, handleTicketClose } from '../modules/ticketManager.js';
 import { createBaseEmbed, createErrorEmbed, createSuccessEmbed } from '../utils/embeds.js';
 
@@ -416,6 +417,36 @@ export function startWebServer(client: WanderBotClient): http.Server {
         const guild = resolveGuild(client, authCheck.manageableGuilds, guildIdParam);
         if (!guild) {
           return sendJson(res, 404, { ok: false, error: 'Bot belum berada di server Discord target.' });
+        }
+
+        // 0. REALTIME SSE STREAM
+        if (pathname === '/api/dashboard/events' && method === 'GET') {
+          res.writeHead(200, {
+            'Content-Type': 'text/event-stream; charset=utf-8',
+            'Cache-Control': 'no-cache, no-transform',
+            Connection: 'keep-alive',
+            'X-Accel-Buffering': 'no'
+          });
+          res.write(`data: ${JSON.stringify({ topic: 'connected', timestamp: Date.now() })}\n\n`);
+
+          const onUpdate = (payload: RealtimeEventPayload) => {
+            try {
+              res.write(`data: ${JSON.stringify(payload)}\n\n`);
+            } catch {}
+          };
+
+          realtimeHub.on('update', onUpdate);
+          const heartbeat = setInterval(() => {
+            try {
+              res.write(': ping\n\n');
+            } catch {}
+          }, 25000);
+
+          req.on('close', () => {
+            clearInterval(heartbeat);
+            realtimeHub.off('update', onUpdate);
+          });
+          return;
         }
 
         // 1. OVERVIEW & MONITORING

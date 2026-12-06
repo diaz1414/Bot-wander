@@ -9,6 +9,7 @@ import { LavalinkManager, type Player, type Track, type UnresolvedTrack } from '
 import type { WanderBotClient } from '../client.js';
 import { config } from '../config.js';
 import { createBaseEmbed } from '../utils/embeds.js';
+import { emitRealtime } from './realtime.js';
 
 export type AnyTrack = Track | UnresolvedTrack;
 
@@ -694,10 +695,12 @@ export function initMusicManager(client: WanderBotClient): void {
   // Node Events
   client.lavalink.nodeManager.on('connect', (node) => {
     console.log(`[LAVALINK] 🟢 Berhasil terhubung ke Lavalink Node: ${node.id} (${node.options.host}:${node.options.port})`);
+    emitRealtime('music', undefined, 'node_connect');
   });
 
   client.lavalink.nodeManager.on('disconnect', (node, reason) => {
     console.warn(`[LAVALINK] 🟡 Node ${node.id} terputus:`, reason);
+    emitRealtime('music', undefined, 'node_disconnect');
   });
 
   client.lavalink.nodeManager.on('error', (node, error) => {
@@ -706,6 +709,7 @@ export function initMusicManager(client: WanderBotClient): void {
 
   // Track Start Event
   client.lavalink.on('trackStart', async (player, track) => {
+    emitRealtime('music', player.guildId, 'track_start');
     if (!player.textChannelId || !track) return;
     try {
       // 1. Catat lagu ke riwayat pemutaran agar Autoplay tidak mengulang lagu yang sama
