@@ -37,6 +37,7 @@ export interface BotConfigFile {
   fivem?: {
     serverIp: string;
     serverPort: number;
+    pteroUrl?: string;
     statusChannelId?: string;
     statusMessageId?: string;
   };
@@ -183,7 +184,10 @@ export const config = {
     dashboardWhitelistIds: (process.env.DASHBOARD_WHITELIST_IDS || '')
       .split(',')
       .map((s) => s.trim())
-      .filter(Boolean)
+      .filter(Boolean),
+    pteroUrl: (process.env.PTERO_URL || '').trim().replace(/\/+$/, ''),
+    pteroApiKey: (process.env.PTERO_API_KEY || '').trim(),
+    pteroServerId: (process.env.PTERO_SERVER_ID || '').trim()
   }
 };
 

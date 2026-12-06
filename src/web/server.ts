@@ -44,6 +44,12 @@ import {
 import { finalizeGiveaway } from '../modules/giveawayManager.js';
 import { buildGreetingPayload } from '../modules/greetingCard.js';
 import { emitRealtime, realtimeHub, type RealtimeEventPayload } from '../modules/realtime.js';
+import {
+  getLatestPteroFiveMSnapshot,
+  pollPteroFiveMResources,
+  resetPteroLimitsCache,
+  startPteroFiveMMonitor
+} from '../modules/pteroMonitor.js';
 import { getSystemSpecsSnapshot, startSystemMonitor } from '../modules/systemMonitor.js';
 import { generateTranscript, handleTicketClose } from '../modules/ticketManager.js';
 import { createBaseEmbed, createErrorEmbed, createSuccessEmbed } from '../utils/embeds.js';
@@ -269,6 +275,7 @@ export function startWebServer(client: WanderBotClient): http.Server {
   const publicDir = path.resolve(process.cwd(), 'public');
   const port = config.env.webPort || 3000;
   startSystemMonitor(client);
+  startPteroFiveMMonitor();
 
   const server = http.createServer(async (req, res) => {
     try {
@@ -513,7 +520,9 @@ export function startWebServer(client: WanderBotClient): http.Server {
               ...fivem,
               ip: config.fivem?.serverIp || '127.0.0.1',
               port: config.fivem?.serverPort || 30120,
-              cfxConnect: config.server.cfxConnect
+              cfxConnect: config.server.cfxConnect,
+              pteroUrl: config.env.pteroUrl || config.fivem?.pteroUrl || '',
+              ptero: getLatestPteroFiveMSnapshot()
             },
             stats: {
               openTickets: tickets.filter((t) => t.status !== 'closed').length,
@@ -662,18 +671,31 @@ export function startWebServer(client: WanderBotClient): http.Server {
           if (body.serverIp) config.fivem.serverIp = String(body.serverIp).trim();
           if (body.serverPort) config.fivem.serverPort = parseInt(String(body.serverPort), 10) || 30120;
           if (body.cfxConnect) config.server.cfxConnect = String(body.cfxConnect).trim();
+          if (body.pteroUrl !== undefined) {
+            config.fivem.pteroUrl = String(body.pteroUrl).trim().replace(/\/+$/, '');
+            resetPteroLimitsCache();
+          }
 
           try {
             const cfgPath = path.resolve(process.cwd(), 'config.json');
             if (fs.existsSync(cfgPath)) {
               const currentFile = JSON.parse(fs.readFileSync(cfgPath, 'utf-8'));
-              currentFile.fivem = { ...(currentFile.fivem || {}), serverIp: config.fivem.serverIp, serverPort: config.fivem.serverPort };
+              currentFile.fivem = {
+                ...(currentFile.fivem || {}),
+                serverIp: config.fivem.serverIp,
+                serverPort: config.fivem.serverPort,
+                pteroUrl: config.fivem.pteroUrl || ''
+              };
               currentFile.server = { ...(currentFile.server || {}), cfxConnect: config.server.cfxConnect };
               fs.writeFileSync(cfgPath, JSON.stringify(currentFile, null, 2));
             }
           } catch (err) {
             console.warn('[WEB] Gagal menulis config.json:', err);
           }
+
+          pollPteroFiveMResources().then((snap) => {
+            realtimeHub.emit('update', { topic: 'fivem_ptero', ptero: snap, timestamp: Date.now() });
+          });
 
           return sendJson(res, 200, { ok: true, message: 'Konfigurasi server FiveM berhasil diperbarui!' });
         }

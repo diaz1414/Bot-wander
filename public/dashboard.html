@@ -418,6 +418,71 @@
           </div>
         </div>
       </div>
+
+      <!-- FIVEM PTERODACTYL RESOURCE & HEALTH MONITOR (READ-ONLY) -->
+      <div class="glass-surface rounded-2xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-800/80">
+          <div class="flex items-center gap-2.5">
+            <div class="p-2 rounded-xl bg-amber-500/15 text-amber-400"><i data-lucide="server" class="w-4 h-4"></i></div>
+            <div>
+              <h3 class="font-bold text-sm text-white">Monitoring Resource Server FiveM (Read-Only)</h3>
+              <p id="pteroSubInfo" class="text-[11px] text-slate-400">Menunggu koneksi API Pterodactyl...</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="pteroStateBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-slate-800 text-slate-300 flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-slate-400"></span> Memuat...
+            </span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
+          <div class="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800 space-y-1">
+            <span class="text-[11px] text-slate-400 flex items-center gap-1.5"><i data-lucide="clock" class="w-3.5 h-3.5 text-emerald-400"></i> Uptime Server</span>
+            <p id="pteroUptime" class="text-base font-extrabold text-white">--</p>
+            <p id="pteroServerId" class="text-[10px] font-mono text-slate-500">ID: --</p>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800 space-y-1.5">
+            <div class="flex justify-between text-[11px]">
+              <span class="text-slate-400 flex items-center gap-1.5"><i data-lucide="cpu" class="w-3.5 h-3.5 text-amber-400"></i> CPU</span>
+              <span id="pteroCpuText" class="font-bold text-amber-400">--%</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+              <div id="pteroCpuBar" class="h-full bg-amber-400 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+            <p id="pteroCpuLimit" class="text-[10px] text-slate-500">Limit: --</p>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800 space-y-1.5">
+            <div class="flex justify-between text-[11px]">
+              <span class="text-slate-400 flex items-center gap-1.5"><i data-lucide="memory-stick" class="w-3.5 h-3.5 text-sky-400"></i> RAM</span>
+              <span id="pteroRamText" class="font-bold text-sky-400">-- MB</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+              <div id="pteroRamBar" class="h-full bg-sky-400 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+            <p id="pteroRamLimit" class="text-[10px] text-slate-500">Limit: --</p>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800 space-y-1.5">
+            <div class="flex justify-between text-[11px]">
+              <span class="text-slate-400 flex items-center gap-1.5"><i data-lucide="hard-drive" class="w-3.5 h-3.5 text-purple-400"></i> Disk</span>
+              <span id="pteroDiskText" class="font-bold text-purple-400">-- MB</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+              <div id="pteroDiskBar" class="h-full bg-purple-400 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+            <p id="pteroDiskLimit" class="text-[10px] text-slate-500">Limit: --</p>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800 space-y-1">
+            <span class="text-[11px] text-slate-400 flex items-center gap-1.5"><i data-lucide="arrow-up-down" class="w-3.5 h-3.5 text-emerald-400"></i> Network I/O</span>
+            <p id="pteroNetRx" class="text-xs font-bold text-emerald-400">IN: -- MB</p>
+            <p id="pteroNetTx" class="text-xs font-bold text-amber-400">OUT: -- MB</p>
+          </div>
+        </div>
+      </div>
     </section>
 
     <!-- ==================== TAB 2: ANNOUNCEMENT STUDIO ==================== -->
@@ -879,6 +944,10 @@
                 <label class="text-xs font-semibold text-slate-300 block mb-1">Link Connect (CFX)</label>
                 <input id="cfgCfxConnect" type="text" class="input-field" />
               </div>
+              <div class="sm:col-span-3">
+                <label class="text-xs font-semibold text-slate-300 block mb-1">URL Panel Pterodactyl FiveM (Monitoring)</label>
+                <input id="cfgPteroUrl" type="url" class="input-field" placeholder="https://panel.domainmu.com" />
+              </div>
             </div>
             <div class="flex flex-wrap gap-2">
               <button onclick="saveFiveM()" class="flex-1 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold text-xs transition">Simpan FiveM</button>
@@ -1291,6 +1360,8 @@
         document.getElementById('cfgFiveMIp').value = data.fivem.ip;
         document.getElementById('cfgFiveMPort').value = data.fivem.port;
         document.getElementById('cfgCfxConnect').value = data.fivem.cfxConnect;
+        document.getElementById('cfgPteroUrl').value = data.fivem.pteroUrl || '';
+        if (data.fivem.ptero) renderPteroFiveM(data.fivem.ptero);
 
         // Music & Lavalink
         const m = data.music;
@@ -1605,7 +1676,8 @@
           body: JSON.stringify({
             serverIp: document.getElementById('cfgFiveMIp').value,
             serverPort: document.getElementById('cfgFiveMPort').value,
-            cfxConnect: document.getElementById('cfgCfxConnect').value
+            cfxConnect: document.getElementById('cfgCfxConnect').value,
+            pteroUrl: document.getElementById('cfgPteroUrl').value
           })
         });
         showToast(res.message);
@@ -1979,6 +2051,11 @@
             return;
           }
 
+          if (payload.topic === 'fivem_ptero' && payload.ptero) {
+            renderPteroFiveM(payload.ptero);
+            return;
+          }
+
           if (payload.topic === 'ticket_message') {
             if (currentModalTicketId && payload.targetId === currentModalTicketId) {
               openTranscriptModal(currentModalTicketId, true);
@@ -2065,6 +2142,55 @@
       document.getElementById('lineCpu').setAttribute('points', ptsCpu);
       document.getElementById('areaCpu').setAttribute('points', `0,170 ${ptsCpu} 600,170`);
       document.getElementById('lineRam').setAttribute('points', ptsRam);
+    }
+
+    function renderPteroFiveM(p) {
+      if (!p) return;
+      const badge = document.getElementById('pteroStateBadge');
+      const sub = document.getElementById('pteroSubInfo');
+      document.getElementById('pteroServerId').textContent = `ID: ${p.serverIdMasked || '-'}`;
+
+      if (!p.configured) {
+        badge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-amber-500/15 text-amber-400 flex items-center gap-1.5';
+        badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-400"></span> Perlu URL Panel';
+        sub.textContent = p.error || 'Isi PTERO_URL di .env atau tab Setup -> Pengaturan Server FiveM.';
+        return;
+      }
+
+      if (p.state === 'error') {
+        badge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-rose-500/15 text-rose-400 flex items-center gap-1.5';
+        badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-rose-400"></span> API Error';
+        sub.textContent = p.error || 'Gagal mengambil data Pterodactyl.';
+        return;
+      }
+
+      const isRunning = p.state === 'running';
+      badge.className = `px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1.5 ${
+        isRunning ? 'bg-emerald-500/15 text-emerald-400' : 'bg-rose-500/15 text-rose-400'
+      }`;
+      badge.innerHTML = `<span class="w-2 h-2 rounded-full ${isRunning ? 'bg-emerald-400 animate-pulse' : 'bg-rose-400'}"></span> ${escapeHtml(p.state.toUpperCase())}`;
+      sub.textContent = `${escapeHtml(p.serverName)} • Update realtime tiap 5 detik`;
+
+      document.getElementById('pteroUptime').textContent = p.uptimeMs > 0 ? formatUptime(p.uptimeMs) : (isRunning ? '< 1m' : 'Offline');
+
+      const cpuMax = p.cpuLimitPct > 0 ? p.cpuLimitPct : 100;
+      const cpuBarPct = Math.min(100, Math.round((p.cpuPct / cpuMax) * 100));
+      document.getElementById('pteroCpuText').textContent = `${p.cpuPct}%`;
+      document.getElementById('pteroCpuBar').style.width = `${cpuBarPct}%`;
+      document.getElementById('pteroCpuLimit').textContent = p.cpuLimitPct > 0 ? `Limit: ${p.cpuLimitPct}%` : 'Limit: Unlimited';
+
+      const ramBarPct = p.memoryLimitMb > 0 ? Math.min(100, Math.round((p.memoryMb / p.memoryLimitMb) * 100)) : 0;
+      document.getElementById('pteroRamText').textContent = `${p.memoryMb} MB`;
+      document.getElementById('pteroRamBar').style.width = `${ramBarPct}%`;
+      document.getElementById('pteroRamLimit').textContent = p.memoryLimitMb > 0 ? `Limit: ${p.memoryLimitMb} MB` : 'Limit: Unlimited';
+
+      const diskBarPct = p.diskLimitMb > 0 ? Math.min(100, Math.round((p.diskMb / p.diskLimitMb) * 100)) : 0;
+      document.getElementById('pteroDiskText').textContent = `${p.diskMb} MB`;
+      document.getElementById('pteroDiskBar').style.width = `${diskBarPct}%`;
+      document.getElementById('pteroDiskLimit').textContent = p.diskLimitMb > 0 ? `Limit: ${p.diskLimitMb} MB` : 'Limit: Unlimited';
+
+      document.getElementById('pteroNetRx').textContent = `IN: ${p.networkRxMb} MB`;
+      document.getElementById('pteroNetTx').textContent = `OUT: ${p.networkTxMb} MB`;
     }
 
     initDashboard().then(() => connectRealtimeStream());
