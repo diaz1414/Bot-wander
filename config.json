@@ -47,6 +47,16 @@
   "lavalink": {
     "nodes": [
       {
+        "id": "Wander-Node",
+        "host": "wandernode.diaww.my.id",
+        "port": 40148,
+        "authorization": "diaw1414",
+        "secure": false,
+        "retryAmount": 50,
+        "retryDelay": 15000,
+        "requestTimeout": 10000
+      },
+      {
         "id": "Nazha-Main",
         "host": "lavalink.nazha.online",
         "port": 443,
